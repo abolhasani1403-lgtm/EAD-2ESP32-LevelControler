@@ -43,6 +43,7 @@ import java.util.UUID;
 public class MainActivity extends AppCompatActivity {
 
     private static final int REQ_PERMS = 1001;
+    private static final int TARGET_MTU = 247;
     private static final UUID NUS_SERVICE = UUID.fromString("6e400001-b5a3-f393-e0a9-e50e24dcca9e");
     private static final UUID NUS_RX_CHAR = UUID.fromString("6e400002-b5a3-f393-e0a9-e50e24dcca9e");
     private static final UUID NUS_TX_CHAR = UUID.fromString("6e400003-b5a3-f393-e0a9-e50e24dcca9e");
@@ -56,7 +57,10 @@ public class MainActivity extends AppCompatActivity {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Map<String, BluetoothDevice> foundDevices = new HashMap<>();
     private boolean scanning = false;
+    private boolean autoConnectPending = false;
+    private boolean servicesStarted = false;
     private String connectedName = "";
+    private String connectedAddr = "";
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -69,7 +73,18 @@ public class MainActivity extends AppCompatActivity {
         ws.setDomStorageEnabled(true);
         ws.setAllowFileAccess(true);
 
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if (hasBlePermissions()) {
+                    mainHandler.postDelayed(() -> {
+                        autoConnectPending = true;
+                        new BleBridge().startScan();
+                    }, 450);
+                }
+            }
+        });
         webView.addJavascriptInterface(new BleBridge(), "AndroidBLE");
         webView.loadUrl("file:///android_asset/index.html");
         setContentView(webView);
@@ -108,7 +123,9 @@ public class MainActivity extends AppCompatActivity {
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQ_PERMS && hasBlePermissions()) {
-            sendJs("onLog", "BLE permissions granted");
+            sendJs("onLog", "BLE permissions granted -> auto-scanning...");
+            autoConnectPending = true;
+            new BleBridge().startScan();
         }
     }
 
@@ -148,10 +165,15 @@ public class MainActivity extends AppCompatActivity {
             String addr = d.getAddress();
             String name = d.getName();
             if (name != null && !name.isEmpty()) {
-                boolean isTarget = name.toLowerCase().contains("watertank") || !foundDevices.containsKey(addr);
-                if (isTarget) {
+                boolean isTarget = name.toLowerCase().contains("watertank");
+                if (isTarget || !foundDevices.containsKey(addr)) {
                     foundDevices.put(addr, d);
                     pushDeviceList();
+                    if (isTarget && autoConnectPending && btGatt == null) {
+                        autoConnectPending = false;
+                        sendJs("onLog", "Auto-connecting to " + name + "...");
+                        new BleBridge().connect(addr);
+                    }
                 }
             }
         }
@@ -168,15 +190,43 @@ public class MainActivity extends AppCompatActivity {
         @Override
         public void onConnectionStateChange(BluetoothGatt gatt, int status, int newState) {
             if (newState == BluetoothProfile.STATE_CONNECTED) {
-                sendJs("onLog", "GATT connected, discovering services...");
-                gatt.discoverServices();
+                servicesStarted = false;
+                sendJs("onLog", "Connected! Requesting MTU " + TARGET_MTU + "...");
+                boolean requested = false;
+                try {
+                    requested = gatt.requestMtu(TARGET_MTU);
+                } catch (Exception ignored) {}
+                if (!requested) {
+                    servicesStarted = true;
+                    gatt.discoverServices();
+                } else {
+                    // Safety fallback if onMtuChanged is delayed
+                    mainHandler.postDelayed(() -> {
+                        if (!servicesStarted && btGatt == gatt) {
+                            servicesStarted = true;
+                            gatt.discoverServices();
+                        }
+                    }, 900);
+                }
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 rxChar = null;
                 connectedName = "";
-                sendJs("onConnection", "disconnected|");
+                connectedAddr = "";
+                servicesStarted = false;
+                sendJs("onConnection", "disconnected||");
                 sendJs("onLog", "BLE disconnected (status=" + status + ")");
                 try { gatt.close(); } catch (Exception ignored) {}
                 btGatt = null;
+            }
+        }
+
+        @SuppressLint("MissingPermission")
+        @Override
+        public void onMtuChanged(BluetoothGatt gatt, int mtu, int status) {
+            sendJs("onLog", "MTU negotiated: " + mtu + " (status=" + status + ")");
+            if (!servicesStarted) {
+                servicesStarted = true;
+                gatt.discoverServices();
             }
         }
 
@@ -202,17 +252,18 @@ public class MainActivity extends AppCompatActivity {
                     gatt.writeDescriptor(desc);
                 }
             }
-            sendJs("onConnection", "connected|" + connectedName);
+            sendJs("onConnection", "connected|" + connectedName + "|" + connectedAddr);
             sendJs("onLog", "Ready! Connected to " + connectedName);
-            mainHandler.postDelayed(() -> new BleBridge().sendCommand("{\"cmd\":\"status\"}\n"), 400);
+            mainHandler.postDelayed(() -> new BleBridge().sendCommand("{\"cmd\":\"status\"}\n"), 450);
         }
 
         @Override
         public void onCharacteristicChanged(BluetoothGatt gatt, BluetoothGattCharacteristic characteristic) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return;
             byte[] data = characteristic.getValue();
             if (data != null && data.length > 0) {
-                String msg = new String(data, StandardCharsets.UTF_8).trim();
-                sendJs("onTelemetry", msg);
+                String msg = new String(data, StandardCharsets.UTF_8);
+                sendJs("onTelemetryChunk", msg);
             }
         }
 
@@ -220,8 +271,8 @@ public class MainActivity extends AppCompatActivity {
         public void onCharacteristicChanged(@NonNull BluetoothGatt gatt,
                                             @NonNull BluetoothGattCharacteristic characteristic,
                                             @NonNull byte[] value) {
-            String msg = new String(value, StandardCharsets.UTF_8).trim();
-            sendJs("onTelemetry", msg);
+            String msg = new String(value, StandardCharsets.UTF_8);
+            sendJs("onTelemetryChunk", msg);
         }
     };
 
@@ -231,7 +282,7 @@ public class MainActivity extends AppCompatActivity {
         public void startScan() {
             if (!hasBlePermissions()) {
                 ensurePermissions();
-                sendJs("onLog", "Please grant Bluetooth permissions first.");
+                sendJs("onLog", "Please grant Bluetooth permissions.");
                 return;
             }
             if (btAdapter == null || !btAdapter.isEnabled()) {
@@ -249,13 +300,13 @@ public class MainActivity extends AppCompatActivity {
                 try { leScanner.stopScan(scanCallback); } catch (Exception ignored) {}
             }
             scanning = true;
-            sendJs("onLog", "Scanning for WaterTank-Tank / WaterTank-Pump...");
+            sendJs("onLog", "Scanning for WaterTank boards...");
             leScanner.startScan(scanCallback);
             mainHandler.postDelayed(() -> {
                 if (scanning) {
                     scanning = false;
                     try { leScanner.stopScan(scanCallback); } catch (Exception ignored) {}
-                    sendJs("onLog", "Scan finished. Found: " + foundDevices.size());
+                    sendJs("onLog", "Scan done. Found: " + foundDevices.size());
                 }
             }, 9000);
         }
@@ -282,6 +333,7 @@ public class MainActivity extends AppCompatActivity {
             }
             String nm = dev.getName();
             connectedName = (nm == null || nm.isEmpty()) ? address : nm;
+            connectedAddr = address;
             sendJs("onLog", "Connecting to " + connectedName + "...");
             btGatt = dev.connectGatt(MainActivity.this, false, gattCallback, BluetoothDevice.TRANSPORT_LE);
         }
@@ -289,6 +341,7 @@ public class MainActivity extends AppCompatActivity {
         @SuppressLint("MissingPermission")
         @JavascriptInterface
         public void disconnect() {
+            autoConnectPending = false;
             if (btGatt != null) {
                 try { btGatt.disconnect(); } catch (Exception ignored) {}
             }

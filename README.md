@@ -1,15 +1,14 @@
-# EAD-2ESP32-LevelControler (V2.0)
+# EAD-2ESP32-LevelControler (V2.1)
 
-کنترل هوشمند مخزن آب با دو برد **ESP32-WROOM-32** و **ESP32-D1-R32** (ارتباط **ESP-NOW** + **Dual BLE**).
-
-## محتویات بسته V2.0
-- پروژه کامل اندروید (`app/`) با **BLE بومی اندروید** (`BluetoothLeScanner` + `BluetoothGatt`) متصل به رابط کاربری WebView آفلاین.
-- GitHub Actions آماده (`.github/workflows/build-apk.yml`) برای تولید خودکار APK.
-- کدهای اصلاح‌شده بردها در پوشه `firmware/`:
-  - `WaterTank_Tank_V2_0.ino` (`ESP32-WROOM-32`)
-  - `WaterTank_Pump_V2_0.ino` (`ESP32-D1-R32`)
-
-## اصلاحات کلیدی V2.0 برای ESP32 Core 3.3.5
-- تغییر `WiFi.setSleep(false)` به `WiFi.setSleep(true)` برای هم‌زیستی صحیح **BLE + ESP-NOW**.
-- قفل کردن کانال وای‌فای روی **Channel 1** روی هر دو برد.
-- تنظیم پارامترهای `BLEAdvertising` (`setMinPreferred(0x06)`) برای کشف سریع در اندروید.
+## تغییرات کلیدی نسخه V2.1
+- **نمایش ۳ وضعیت اتصال مستقل** در بالای اپ:
+  1. ارتباط حیاتی **برد اول ↔ برد دوم (ESP-NOW)** همراه با RSSI و زمان آخرین پکت
+  2. ارتباط **گوشی ↔ WaterTank-Tank (BLE)**
+  3. ارتباط **گوشی ↔ WaterTank-Pump (BLE)**
+- **اسکن و اتصال خودکار** به بردهای WaterTank به محض باز شدن اپ.
+- **رفع بریده شدن ۲۰ بایتی BLE** با `requestMtu(247)` و `rxBuf` خط‌به‌خط.
+- **رفع دوباره‌خوانی لاگ** در Android 13+.
+- **۳ لایه ایمنی ESP-NOW** روی هر دو برد:
+  1. ضربان قلب خودکار (`Heartbeat`) هر **۱ ثانیه** مستقل از گوشی
+  2. LED فیزیکی وضعیت لینک روی `GPIO25`
+  3. تایم‌اوت ایمنی **۵ ثانیه‌ای** (`LINK_TIMEOUT_MS`)
