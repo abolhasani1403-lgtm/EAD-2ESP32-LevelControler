@@ -204,8 +204,7 @@ public class MainActivity extends AppCompatActivity {
             }
             sendJs("onConnection", "connected|" + connectedName);
             sendJs("onLog", "Ready! Connected to " + connectedName);
-            mainHandler.postDelayed(() -> new BleBridge().sendCommand("{"cmd":"status"}
-"), 400);
+            mainHandler.postDelayed(() -> new BleBridge().sendCommand("{\"cmd\":\"status\"}\n"), 400);
         }
 
         @Override
