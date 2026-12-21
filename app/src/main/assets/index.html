@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>کنترل مخزن آب V2.1</title>
+  <title>کنترل مخزن آب V2.2</title>
   <style>
     :root {
       --bg:#0b1220; --elev:#111b2e; --card:#152238; --card2:#1c2f4d;
@@ -44,7 +44,9 @@
     .dev-item.target{border-color:var(--accent)}
     .board{background:linear-gradient(160deg,#102036,#0d1829);border:2px solid var(--border);border-radius:16px;padding:14px;text-align:center}
     .board.on{border-color:#3b82f6;box-shadow:0 0 22px rgba(59,130,246,.28)}
-    .led{width:62px;height:62px;border-radius:50%;margin:10px auto 8px;background:#172336;border:3px solid #2c4365;display:grid;place-items:center;font-weight:700;font-size:12px;color:var(--muted)}
+    .led{width:84px;height:84px;border-radius:50%;margin:14px auto 6px;background:#172336;border:3px solid #2c4365;display:grid;place-items:center;font-family:inherit;font-weight:700;font-size:14px;color:var(--muted);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .12s ease,box-shadow .18s ease,border-color .18s ease,background .18s ease}
+    .led:active{transform:scale(.94)}
+    .led-hint{font-size:10.5px;color:var(--muted);margin-top:2px}
     .led.on{background:radial-gradient(circle at 35% 35%,#bfdbfe,#3b82f6 58%,#1d4ed8);border-color:#dbeafe;color:#fff;box-shadow:0 0 18px rgba(59,130,246,.95)}
     .log{background:#070e19;border:1px solid var(--border);border-radius:10px;padding:9px;font-family:monospace;font-size:11px;direction:ltr;text-align:left;height:145px;overflow-y:auto;color:#cbd5e1}
     .log .rx{color:#86efac}.log .tx{color:#7dd3fc}.log .sys{color:#fcd34d}
@@ -54,7 +56,7 @@
   <div class="app">
     <div class="header">
       <div>
-        <h1>کنترل مخزن آب <span class="ver">V2.1</span></h1>
+        <h1>کنترل مخزن آب <span class="ver">V2.2</span></h1>
         <small>EAD-2ESP32-LevelControler · Heartbeat + 3-Link Monitor</small>
       </div>
       <div class="row">
@@ -90,21 +92,15 @@
       <div class="board" id="b1">
         <strong>برد اول: WaterTank-Tank</strong>
         <div style="font-size:11px;color:var(--muted);direction:ltr">ESP32-WROOM-32 · GPIO2</div>
-        <div class="led" id="led1">OFF</div>
-        <div class="grid2">
-          <button class="btn btn-ok" id="b1On" type="button">روشن</button>
-          <button class="btn btn-danger" id="b1Off" type="button">خاموش</button>
-        </div>
+        <button class="led" id="led1" type="button" aria-label="تغییر وضعیت برد اول">OFF</button>
+        <div class="led-hint">برای روشن / خاموش لمس کنید</div>
       </div>
 
       <div class="board" id="b2">
         <strong>برد دوم: WaterTank-Pump</strong>
         <div style="font-size:11px;color:var(--muted);direction:ltr">ESP32-D1-R32 · GPIO2</div>
-        <div class="led" id="led2">OFF</div>
-        <div class="grid2">
-          <button class="btn btn-ok" id="b2On" type="button">روشن</button>
-          <button class="btn btn-danger" id="b2Off" type="button">خاموش</button>
-        </div>
+        <button class="led" id="led2" type="button" aria-label="تغییر وضعیت برد دوم">OFF</button>
+        <div class="led-hint">برای روشن / خاموش لمس کنید</div>
       </div>
     </div>
 
@@ -260,16 +256,14 @@
       else log("Preview mode: open inside Android APK.", "sys");
     };
     el("btnDisc").onclick = () => { if (window.AndroidBLE) window.AndroidBLE.disconnect(); };
-    el("b1On").onclick = () => send({ cmd: "led", target: 1, val: 1 });
-    el("b1Off").onclick = () => send({ cmd: "led", target: 1, val: 0 });
-    el("b2On").onclick = () => send({ cmd: "led", target: 2, val: 1 });
-    el("b2Off").onclick = () => send({ cmd: "led", target: 2, val: 0 });
+    el("led1").onclick = () => send({ cmd: "led", target: 1, val: state.led1 ? 0 : 1 });
+    el("led2").onclick = () => send({ cmd: "led", target: 2, val: state.led2 ? 0 : 1 });
     el("bothOn").onclick = () => send({ cmd: "led", target: 0, val: 1 });
     el("bothOff").onclick = () => send({ cmd: "led", target: 0, val: 0 });
     el("reqStatus").onclick = () => send({ cmd: "status" });
     el("clearLog").onclick = () => el("logBox").innerHTML = "";
 
-    log("EAD-2ESP32-LevelControler V2.1 loaded.");
+    log("EAD-2ESP32-LevelControler V2.2 loaded.");
     render();
   </script>
 </body>
