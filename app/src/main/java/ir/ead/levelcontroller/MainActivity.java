@@ -56,6 +56,17 @@ public class MainActivity extends AppCompatActivity {
     private BluetoothGattCharacteristic rxChar;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Map<String, BluetoothDevice> foundDevices = new HashMap<>();
+    private final Map<String, Integer> foundRssi = new HashMap<>();
+    private final Runnable rssiPoller = new Runnable() {
+        @SuppressLint("MissingPermission")
+        @Override
+        public void run() {
+            if (btGatt != null && servicesStarted) {
+                try { btGatt.readRemoteRssi(); } catch (Exception ignored) {}
+                mainHandler.postDelayed(this, 2000);
+            }
+        }
+    };
     private boolean scanning = false;
     private boolean autoConnectPending = false;
     private boolean servicesStarted = false;
@@ -150,6 +161,8 @@ public class MainActivity extends AppCompatActivity {
                 @SuppressLint("MissingPermission")
                 String n = e.getValue().getName();
                 o.put("name", (n == null || n.isEmpty()) ? "Unknown BLE" : n);
+                Integer rv = foundRssi.get(e.getKey());
+                o.put("rssi", rv == null ? -999 : rv);
                 arr.put(o);
             }
             sendJs("onDevices", arr.toString());
@@ -168,6 +181,7 @@ public class MainActivity extends AppCompatActivity {
                 boolean isTarget = name.toLowerCase().contains("watertank");
                 if (isTarget || !foundDevices.containsKey(addr)) {
                     foundDevices.put(addr, d);
+                    foundRssi.put(addr, result.getRssi());
                     pushDeviceList();
                     if (isTarget && autoConnectPending && btGatt == null) {
                         autoConnectPending = false;
@@ -213,6 +227,7 @@ public class MainActivity extends AppCompatActivity {
                 connectedName = "";
                 connectedAddr = "";
                 servicesStarted = false;
+                mainHandler.removeCallbacks(rssiPoller);
                 sendJs("onConnection", "disconnected||");
                 sendJs("onLog", "BLE disconnected (status=" + status + ")");
                 try { gatt.close(); } catch (Exception ignored) {}
@@ -255,6 +270,8 @@ public class MainActivity extends AppCompatActivity {
             sendJs("onConnection", "connected|" + connectedName + "|" + connectedAddr);
             sendJs("onLog", "Ready! Connected to " + connectedName);
             mainHandler.postDelayed(() -> new BleBridge().sendCommand("{\"cmd\":\"status\"}\n"), 450);
+            mainHandler.removeCallbacks(rssiPoller);
+            mainHandler.postDelayed(rssiPoller, 1200);
         }
 
         @Override
@@ -274,6 +291,13 @@ public class MainActivity extends AppCompatActivity {
             String msg = new String(value, StandardCharsets.UTF_8);
             sendJs("onTelemetryChunk", msg);
         }
+
+        @Override
+        public void onReadRemoteRssi(BluetoothGatt gatt, int rssi, int status) {
+            if (status == BluetoothGatt.GATT_SUCCESS) {
+                sendJs("onBleRssi", String.valueOf(rssi));
+            }
+        }
     };
 
     public class BleBridge {
@@ -290,6 +314,7 @@ public class MainActivity extends AppCompatActivity {
                 return;
             }
             foundDevices.clear();
+            foundRssi.clear();
             pushDeviceList();
             leScanner = btAdapter.getBluetoothLeScanner();
             if (leScanner == null) {
@@ -374,6 +399,7 @@ public class MainActivity extends AppCompatActivity {
     @SuppressLint("MissingPermission")
     @Override
     protected void onDestroy() {
+        mainHandler.removeCallbacks(rssiPoller);
         if (btGatt != null) {
             try { btGatt.disconnect(); btGatt.close(); } catch (Exception ignored) {}
         }
