@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>کنترل مخزن آب V2.0</title>
+  <style>
+    :root {
+      --bg:#0b1220; --elev:#111b2e; --card:#152238; --card2:#1c2f4d;
+      --border:#274066; --text:#eef4ff; --muted:#93a7c6;
+      --accent:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --danger:#ef4444;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:radial-gradient(circle at top right,#142848 0%,var(--bg) 60%);color:var(--text);font-family:Tahoma,system-ui,sans-serif;font-size:14px;line-height:1.5;padding:12px 12px 28px;min-height:100vh}
+    .app{max-width:720px;margin:0 auto}
+    .header{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+    .header h1{font-size:16px;display:flex;align-items:center;gap:8px}
+    .header small{display:block;color:var(--muted);font-size:11px;direction:ltr;text-align:right}
+    .ver{font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,.16);color:#7dd3fc;border:1px solid rgba(56,189,248,.45);direction:ltr}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px}
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media(max-width:480px){.grid2{grid-template-columns:1fr}}
+    .btn{border:1px solid var(--border);background:var(--card2);color:var(--text);padding:10px 12px;border-radius:11px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+    .btn-primary{background:linear-gradient(135deg,#0ea5e9,#0284c7);border-color:#38bdf8;color:#fff}
+    .btn-ok{background:rgba(34,197,94,.16);border-color:var(--ok);color:#86efac}
+    .btn-danger{background:rgba(239,68,68,.16);border-color:var(--danger);color:#fca5a5}
+    .btn-sm{padding:6px 10px;font-size:11.5px;border-radius:9px}
+    .status-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:11.5px;border:1px solid var(--border);background:var(--elev)}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--danger)}
+    .dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+    .dev-list{display:grid;gap:7px;margin-top:10px}
+    .dev-item{display:flex;justify-content:space-between;align-items:center;background:var(--elev);border:1px solid var(--border);border-radius:10px;padding:9px 11px;font-size:12px}
+    .dev-item.target{border-color:var(--accent)}
+    .board{background:linear-gradient(160deg,#102036,#0d1829);border:2px solid var(--border);border-radius:16px;padding:14px;text-align:center}
+    .board.on{border-color:#3b82f6;box-shadow:0 0 22px rgba(59,130,246,.28)}
+    .led{width:64px;height:64px;border-radius:50%;margin:10px auto 8px;background:#172336;border:3px solid #2c4365;display:grid;place-items:center;font-weight:700;font-size:12px;color:var(--muted)}
+    .led.on{background:radial-gradient(circle at 35% 35%,#bfdbfe,#3b82f6 58%,#1d4ed8);border-color:#dbeafe;color:#fff;box-shadow:0 0 18px rgba(59,130,246,.95)}
+    .log{background:#070e19;border:1px solid var(--border);border-radius:10px;padding:9px;font-family:monospace;font-size:11px;direction:ltr;text-align:left;height:140px;overflow-y:auto;color:#cbd5e1}
+    .log .rx{color:#86efac}.log .tx{color:#7dd3fc}.log .sys{color:#fcd34d}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div>
+        <h1>کنترل مخزن آب <span class="ver">V2.0</span></h1>
+        <small>EAD-2ESP32-LevelControler</small>
+      </div>
+      <span class="status-pill"><span class="dot" id="bleDot"></span><span id="bleText">قطع</span></span>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <strong>اتصال بلوتوث (BLE)</strong>
+        <div class="row">
+          <button class="btn btn-primary btn-sm" id="btnScan" type="button">جستجوی بردها</button>
+          <button class="btn btn-danger btn-sm" id="btnDisc" type="button">قطع</button>
+        </div>
+      </div>
+      <div class="dev-list" id="devList"><div style="color:var(--muted);font-size:12px;">روی «جستجوی بردها» بزنید تا WaterTank-Tank و WaterTank-Pump نمایش داده شوند.</div></div>
+    </div>
+
+    <div class="grid2" style="margin-bottom:12px">
+      <div class="board" id="b1">
+        <strong>برد اول: WaterTank-Tank</strong>
+        <div style="font-size:11px;color:var(--muted);direction:ltr">ESP32-WROOM-32 · GPIO2</div>
+        <div class="led" id="led1">OFF</div>
+        <div class="grid2">
+          <button class="btn btn-ok" id="b1On" type="button">روشن</button>
+          <button class="btn btn-danger" id="b1Off" type="button">خاموش</button>
+        </div>
+      </div>
+
+      <div class="board" id="b2">
+        <strong>برد دوم: WaterTank-Pump</strong>
+        <div style="font-size:11px;color:var(--muted);direction:ltr">ESP32-D1-R32 · GPIO2</div>
+        <div class="led" id="led2">OFF</div>
+        <div class="grid2">
+          <button class="btn btn-ok" id="b2On" type="button">روشن</button>
+          <button class="btn btn-danger" id="b2Off" type="button">خاموش</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:10px;justify-content:space-between">
+        <div class="row">
+          <button class="btn btn-sm" id="bothOn" type="button">روشن هر دو</button>
+          <button class="btn btn-sm" id="bothOff" type="button">خاموش هر دو</button>
+          <button class="btn btn-sm" id="reqStatus" type="button">استعلام وضعیت</button>
+        </div>
+        <button class="btn btn-sm" id="clearLog" type="button">پاک کردن لاگ</button>
+      </div>
+      <div class="log" id="logBox"></div>
+    </div>
+  </div>
+
+  <script>
+    const el = id => document.getElementById(id);
+    const state = { led1: 0, led2: 0, connected: false };
+
+    function log(msg, cls = "sys") {
+      const d = document.createElement("div");
+      d.className = cls;
+      d.textContent = "[" + new Date().toLocaleTimeString("en-GB",{hour12:false}) + "] " + msg;
+      el("logBox").appendChild(d);
+      el("logBox").scrollTop = el("logBox").scrollHeight;
+    }
+
+    function renderLeds() {
+      el("b1").classList.toggle("on", !!state.led1);
+      el("led1").classList.toggle("on", !!state.led1);
+      el("led1").textContent = state.led1 ? "ON" : "OFF";
+      el("b2").classList.toggle("on", !!state.led2);
+      el("led2").classList.toggle("on", !!state.led2);
+      el("led2").textContent = state.led2 ? "ON" : "OFF";
+    }
+
+    function send(obj) {
+      const s = JSON.stringify(obj) + "\n";
+      log("TX: " + s.trim(), "tx");
+      if (window.AndroidBLE && window.AndroidBLE.sendCommand) {
+        window.AndroidBLE.sendCommand(s);
+      } else {
+        log("AndroidBLE bridge not found (preview mode).", "sys");
+      }
+    }
+
+    window.WaterTankBridge = {
+      onLog(msg) { log(msg, "sys"); },
+      onConnection(info) {
+        const parts = String(info).split("|");
+        state.connected = parts[0] === "connected";
+        el("bleDot").className = "dot " + (state.connected ? "ok" : "");
+        el("bleText").textContent = state.connected ? ("متصل: " + (parts[1] || "ESP32")) : "قطع";
+      },
+      onDevices(jsonStr) {
+        let arr = [];
+        try { arr = JSON.parse(jsonStr); } catch (e) {}
+        if (!arr.length) {
+          el("devList").innerHTML = '<div style="color:var(--muted);font-size:12px;">در حال جستجو...</div>';
+          return;
+        }
+        el("devList").innerHTML = arr.map(d => {
+          const isT = (d.name || "").toLowerCase().includes("watertank");
+          return `<div class="dev-item ${isT ? "target" : ""}">
+            <div><strong>${d.name}</strong><div style="font-size:10px;color:var(--muted);direction:ltr">${d.address}</div></div>
+            <button class="btn btn-primary btn-sm" onclick="window.AndroidBLE.connect('${d.address}')">اتصال</button>
+          </div>`;
+        }).join("");
+      },
+      onTelemetry(raw) {
+        log("RX: " + raw, "rx");
+        try {
+          const d = JSON.parse(raw);
+          if (typeof d.led1 === "number") state.led1 = d.led1;
+          if (typeof d.led2 === "number") state.led2 = d.led2;
+          renderLeds();
+        } catch (e) {}
+      }
+    };
+
+    el("btnScan").onclick = () => {
+      if (window.AndroidBLE && window.AndroidBLE.startScan) window.AndroidBLE.startScan();
+      else log("Run inside the Android APK to scan real BLE devices.", "sys");
+    };
+    el("btnDisc").onclick = () => { if (window.AndroidBLE) window.AndroidBLE.disconnect(); };
+    el("b1On").onclick = () => send({ cmd: "led", target: 1, val: 1 });
+    el("b1Off").onclick = () => send({ cmd: "led", target: 1, val: 0 });
+    el("b2On").onclick = () => send({ cmd: "led", target: 2, val: 1 });
+    el("b2Off").onclick = () => send({ cmd: "led", target: 2, val: 0 });
+    el("bothOn").onclick = () => send({ cmd: "led", target: 0, val: 1 });
+    el("bothOff").onclick = () => send({ cmd: "led", target: 0, val: 0 });
+    el("reqStatus").onclick = () => send({ cmd: "status" });
+    el("clearLog").onclick = () => el("logBox").innerHTML = "";
+
+    log("EAD-2ESP32-LevelControler V2.0 loaded.");
+    renderLeds();
+  </script>
+</body>
+</html>
