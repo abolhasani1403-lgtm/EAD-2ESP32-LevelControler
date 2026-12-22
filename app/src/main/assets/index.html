@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>کنترل مخزن آب V2.3</title>
+  <title>کنترل مخزن آب V2.5</title>
   <style>
     :root {
       --bg:#0b1220; --elev:#111b2e; --card:#152238; --card2:#1c2f4d;
@@ -19,24 +19,22 @@
     .ver{font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,.16);color:#7dd3fc;border:1px solid rgba(56,189,248,.45);direction:ltr}
     .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:13px;margin-bottom:12px}
     .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-    .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
-    @media(max-width:560px){.grid3{grid-template-columns:1fr}}
     .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     @media(max-width:480px){.grid2{grid-template-columns:1fr}}
-    .conn-card{background:var(--elev);border:1.5px solid var(--border);border-radius:13px;padding:10px 12px;display:flex;flex-direction:column;gap:5px}
+    .conn-card{background:var(--elev);border:1.5px solid var(--border);border-radius:13px;padding:11px 13px;display:flex;flex-direction:column;gap:6px}
     .conn-card.ok{border-color:rgba(34,197,94,.6);background:rgba(34,197,94,.08)}
     .conn-card.bad{border-color:rgba(239,68,68,.55);background:rgba(239,68,68,.08)}
     .conn-card .label{font-size:11.5px;color:var(--muted)}
-    .conn-card .val{font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+    .conn-card .val{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:6px}
     .conn-card .sub{font-size:10.5px;color:var(--muted);direction:ltr;text-align:right}
     .sig-row{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:2px;font-size:11px}
-    .sig-badge{padding:1px 7px;border-radius:999px;font-weight:700;font-size:10.5px;border:1px solid var(--border);color:var(--muted);background:rgba(148,163,184,.12)}
+    .sig-badge{padding:1px 8px;border-radius:999px;font-weight:700;font-size:10.5px;border:1px solid var(--border);color:var(--muted);background:rgba(148,163,184,.12)}
     .sig-great{color:#86efac;border-color:rgba(34,197,94,.6);background:rgba(34,197,94,.16)}
     .sig-good{color:#bbf7d0;border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.12)}
     .sig-mid{color:#fde68a;border-color:rgba(245,158,11,.55);background:rgba(245,158,11,.15)}
     .sig-weak{color:#fed7aa;border-color:rgba(249,115,22,.6);background:rgba(249,115,22,.16)}
     .sig-bad{color:#fecaca;border-color:rgba(239,68,68,.6);background:rgba(239,68,68,.16)}
-    .sig-bar{width:100%;height:5px;border-radius:999px;background:#0a1322;overflow:hidden;border:1px solid #1e3252}
+    .sig-bar{width:100%;height:6px;border-radius:999px;background:#0a1322;overflow:hidden;border:1px solid #1e3252}
     .sig-fill{height:100%;width:0%;border-radius:999px;transition:width .25s ease}
     .dot{width:9px;height:9px;border-radius:50%;background:var(--danger);flex-shrink:0}
     .dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}
@@ -51,7 +49,7 @@
     .dev-item.target{border-color:var(--accent)}
     .board{background:linear-gradient(160deg,#102036,#0d1829);border:2px solid var(--border);border-radius:16px;padding:14px;text-align:center}
     .board.on{border-color:#3b82f6;box-shadow:0 0 22px rgba(59,130,246,.28)}
-    .led{width:84px;height:84px;border-radius:50%;margin:14px auto 6px;background:#172336;border:3px solid #2c4365;display:grid;place-items:center;font-family:inherit;font-weight:700;font-size:14px;color:var(--muted);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .12s ease,box-shadow .18s ease,border-color .18s ease,background .18s ease}
+    .led{width:86px;height:86px;border-radius:50%;margin:14px auto 6px;background:#172336;border:3px solid #2c4365;display:grid;place-items:center;font-family:inherit;font-weight:700;font-size:14px;color:var(--muted);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .12s ease,box-shadow .18s ease,border-color .18s ease,background .18s ease}
     .led:active{transform:scale(.94)}
     .led.on{background:radial-gradient(circle at 35% 35%,#bfdbfe,#3b82f6 58%,#1d4ed8);border-color:#dbeafe;color:#fff;box-shadow:0 0 18px rgba(59,130,246,.95)}
     .led-hint{font-size:10.5px;color:var(--muted);margin-top:2px}
@@ -63,8 +61,8 @@
   <div class="app">
     <div class="header">
       <div>
-        <h1>کنترل مخزن آب <span class="ver">V2.3</span></h1>
-        <small>EAD-2ESP32-LevelControler · Live RSSI & 3-Link Monitor</small>
+        <h1>کنترل مخزن آب <span class="ver">V2.5</span></h1>
+        <small>Single BLE Gateway (Tank) · Pure ESP-NOW (C3 Pump)</small>
       </div>
       <div class="row">
         <button class="btn btn-primary btn-sm" id="btnScan" type="button">اسکن خودکار</button>
@@ -76,10 +74,10 @@
       <strong>هشدار بحرانی ارتباط!</strong> ارتباط <strong>ESP-NOW</strong> بین برد تانک و برد پمپ قطع شده است. در نسخه کنترل پمپ، رله به‌صورت ایمن خاموش می‌شود.
     </div>
 
-    <!-- 3 Live Connection Status Cards with RSSI & Quality -->
-    <div class="grid3">
+    <!-- 2 Live Connection Cards (Single BLE Gateway Architecture) -->
+    <div class="grid2" style="margin-bottom:12px">
       <div class="conn-card bad" id="cardEspNow">
-        <span class="label">۱. برد تانک ↔ برد پمپ (ESP-NOW)</span>
+        <span class="label">۱. برد تانک ↔ برد پمپ (ESP-NOW - حیاتی)</span>
         <span class="val"><span class="dot" id="dotEspNow"></span><span id="txtEspNow">نامشخص (منتظر داده)</span></span>
         <div class="sig-row">
           <span class="sig-badge" id="badgeEspNow">بدون سیگنال</span>
@@ -90,25 +88,14 @@
       </div>
 
       <div class="conn-card bad" id="cardBleTank">
-        <span class="label">۲. گوشی ↔ WaterTank-Tank</span>
+        <span class="label">۲. گوشی ↔ برد تانک (درگاه BLE)</span>
         <span class="val"><span class="dot" id="dotBleTank"></span><span id="txtBleTank">متصل نیست</span></span>
         <div class="sig-row">
           <span class="sig-badge" id="badgeBleTank">بدون سیگنال</span>
           <span style="direction:ltr;font-family:monospace;color:var(--muted)" id="dbmBleTank">-- dBm</span>
         </div>
         <div class="sig-bar"><div class="sig-fill" id="barBleTank"></div></div>
-        <span class="sub">ESP32-WROOM-32</span>
-      </div>
-
-      <div class="conn-card bad" id="cardBlePump">
-        <span class="label">۳. گوشی ↔ WaterTank-Pump</span>
-        <span class="val"><span class="dot" id="dotBlePump"></span><span id="txtBlePump">متصل نیست</span></span>
-        <div class="sig-row">
-          <span class="sig-badge" id="badgeBlePump">بدون سیگنال</span>
-          <span style="direction:ltr;font-family:monospace;color:var(--muted)" id="dbmBlePump">-- dBm</span>
-        </div>
-        <div class="sig-bar"><div class="sig-fill" id="barBlePump"></div></div>
-        <span class="sub">ESP32-C3</span>
+        <span class="sub">ESP32-WROOM-32 · Gateway</span>
       </div>
     </div>
 
@@ -122,16 +109,16 @@
 
       <div class="board" id="b2">
         <strong>برد دوم (پمپ): WaterTank-Pump</strong>
-        <div style="font-size:11px;color:var(--muted);direction:ltr">ESP32-C3 · GPIO8 · Link: GPIO4</div>
+        <div style="font-size:11px;color:var(--muted);direction:ltr">ESP32-C3 (ESP-NOW فقط) · GPIO8 · Link: GPIO4</div>
         <button class="led" id="led2" type="button" aria-label="تغییر وضعیت برد پمپ">OFF</button>
-        <div class="led-hint">برای روشن / خاموش لمس کنید</div>
+        <div class="led-hint">کنترل از طریق برد تانک (ESP-NOW)</div>
       </div>
     </div>
 
     <div class="card">
       <div class="row" style="justify-content:space-between;margin-bottom:6px">
-        <strong style="font-size:12.5px">دستگاه‌های BLE شناسایی‌شده</strong>
-        <span style="font-size:11px;color:var(--muted)" id="scanHint">مقیاس: ≥-55 خیلی قوی · ≥-67 قوی · ≥-77 متوسط · ≥-86 ضعیف</span>
+        <strong style="font-size:12.5px">درگاه BLE شناسایی‌شده (WaterTank-Tank)</strong>
+        <span style="font-size:11px;color:var(--muted)">≥-55 خیلی قوی · ≥-67 قوی · ≥-77 متوسط · ≥-86 ضعیف</span>
       </div>
       <div class="dev-list" id="devList"><div style="color:var(--muted);font-size:12px;">در حال اسکن خودکار...</div></div>
     </div>
@@ -154,9 +141,9 @@
     const state = {
       led1: 0, led2: 0,
       bleConnected: false, bleName: "",
-      tankInRange: false, pumpInRange: false,
+      tankInRange: false,
       espOk: null, rssi: null, ageSec: null,
-      tankRssi: null, pumpRssi: null,
+      tankRssi: null,
       rxBuf: ""
     };
 
@@ -205,7 +192,7 @@
       if (!state.bleConnected) {
         cE.className = "conn-card";
         dE.className = "dot warn";
-        el("txtEspNow").textContent = "منتظر اتصال به یک برد";
+        el("txtEspNow").textContent = "منتظر اتصال به برد تانک";
         el("subEspNow").textContent = "ESP-NOW Heartbeat";
         el("espAlert").classList.remove("show");
         applySig("badgeEspNow", "dbmEspNow", "barEspNow", null);
@@ -225,19 +212,11 @@
         applySig("badgeEspNow", "dbmEspNow", "barEspNow", null);
       }
 
-      // 2) Phone <-> Tank
-      const tankConnected = state.bleConnected && state.bleName.toLowerCase().includes("tank");
-      el("cardBleTank").className = "conn-card " + (tankConnected ? "ok" : (state.tankInRange ? "" : "bad"));
-      el("dotBleTank").className = "dot " + (tankConnected ? "ok" : (state.tankInRange ? "warn" : ""));
-      el("txtBleTank").textContent = tankConnected ? "متصل (فعال)" : (state.tankInRange ? "در دسترس (آماده)" : "خارج از دسترس");
-      applySig("badgeBleTank", "dbmBleTank", "barBleTank", (tankConnected || state.tankInRange) ? state.tankRssi : null);
-
-      // 3) Phone <-> Pump
-      const pumpConnected = state.bleConnected && state.bleName.toLowerCase().includes("pump");
-      el("cardBlePump").className = "conn-card " + (pumpConnected ? "ok" : (state.pumpInRange ? "" : "bad"));
-      el("dotBlePump").className = "dot " + (pumpConnected ? "ok" : (state.pumpInRange ? "warn" : ""));
-      el("txtBlePump").textContent = pumpConnected ? "متصل (فعال)" : (state.pumpInRange ? "در دسترس (آماده)" : "خارج از دسترس");
-      applySig("badgeBlePump", "dbmBlePump", "barBlePump", (pumpConnected || state.pumpInRange) ? state.pumpRssi : null);
+      // 2) Phone <-> Tank Gateway (BLE)
+      el("cardBleTank").className = "conn-card " + (state.bleConnected ? "ok" : (state.tankInRange ? "" : "bad"));
+      el("dotBleTank").className = "dot " + (state.bleConnected ? "ok" : (state.tankInRange ? "warn" : ""));
+      el("txtBleTank").textContent = state.bleConnected ? "متصل (فعال)" : (state.tankInRange ? "در دسترس (آماده)" : "خارج از دسترس");
+      applySig("badgeBleTank", "dbmBleTank", "barBleTank", (state.bleConnected || state.tankInRange) ? state.tankRssi : null);
     }
 
     function handleLine(line) {
@@ -279,9 +258,7 @@
       onBleRssi(rssiStr) {
         const r = parseInt(rssiStr, 10);
         if (!isNaN(r) && r < 0 && r > -150) {
-          const nm = state.bleName.toLowerCase();
-          if (nm.includes("tank")) state.tankRssi = r;
-          else if (nm.includes("pump")) state.pumpRssi = r;
+          state.tankRssi = r;
           render();
         }
       },
@@ -289,23 +266,18 @@
         let arr = [];
         try { arr = JSON.parse(jsonStr); } catch (e) {}
         state.tankInRange = false;
-        state.pumpInRange = false;
         arr.forEach(d => {
           const nm = (d.name || "").toLowerCase();
           if (nm.includes("tank")) {
             state.tankInRange = true;
             if (typeof d.rssi === "number" && d.rssi > -900) state.tankRssi = d.rssi;
           }
-          if (nm.includes("pump")) {
-            state.pumpInRange = true;
-            if (typeof d.rssi === "number" && d.rssi > -900) state.pumpRssi = d.rssi;
-          }
         });
         if (!arr.length) {
-          el("devList").innerHTML = '<div style="color:var(--muted);font-size:12px;">بردی یافت نشد — روی «اسکن خودکار» بزنید.</div>';
+          el("devList").innerHTML = '<div style="color:var(--muted);font-size:12px;">برد تانک یافت نشد — روی «اسکن خودکار» بزنید.</div>';
         } else {
           el("devList").innerHTML = arr.map(d => {
-            const isT = (d.name || "").toLowerCase().includes("watertank");
+            const isT = (d.name || "").toLowerCase().includes("tank");
             const s = sigInfo(typeof d.rssi === "number" ? d.rssi : null);
             return `<div class="dev-item ${isT ? "target" : ""}">
               <div><strong>${d.name}</strong><div style="font-size:10px;color:var(--muted);direction:ltr">${d.address}</div></div>
@@ -342,7 +314,7 @@
     el("reqStatus").onclick = () => send({ cmd: "status" });
     el("clearLog").onclick = () => el("logBox").innerHTML = "";
 
-    log("EAD-2ESP32-LevelControler V2.3 loaded.");
+    log("EAD-2ESP32-LevelControler V2.5 loaded.");
     render();
   </script>
 </body>
