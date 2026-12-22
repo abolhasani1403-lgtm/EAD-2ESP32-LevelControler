@@ -3,57 +3,78 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>کنترل مخزن آب V2.5</title>
+  <title>کنترل مخزن آب V3.1.T0</title>
   <style>
     :root {
-      --bg:#0b1220; --elev:#111b2e; --card:#152238; --card2:#1c2f4d;
-      --border:#274066; --text:#eef4ff; --muted:#93a7c6;
+      --bg:#0a111f; --elev:#101b30; --card:#14233b; --card2:#1c3050;
+      --border:#264169; --text:#eef4ff; --muted:#93a7c6;
       --accent:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --orange:#f97316; --danger:#ef4444;
     }
     *{box-sizing:border-box;margin:0;padding:0}
-    body{background:radial-gradient(circle at top right,#142848 0%,var(--bg) 60%);color:var(--text);font-family:Tahoma,system-ui,sans-serif;font-size:13.5px;line-height:1.5;padding:12px 12px 28px;min-height:100vh}
-    .app{max-width:740px;margin:0 auto}
-    .header{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-    .header h1{font-size:15.5px;display:flex;align-items:center;gap:8px}
-    .header small{display:block;color:var(--muted);font-size:11px;direction:ltr;text-align:right}
-    .ver{font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,.16);color:#7dd3fc;border:1px solid rgba(56,189,248,.45);direction:ltr}
-    .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:13px;margin-bottom:12px}
-    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    body{background:radial-gradient(circle at top right,#162b4d 0%,var(--bg) 58%);color:var(--text);font-family:Tahoma,system-ui,sans-serif;font-size:13px;line-height:1.5;padding:10px 10px 30px;min-height:100vh}
+    .app{max-width:760px;margin:0 auto}
+    .header{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:11px 13px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+    .header h1{font-size:15px;display:flex;align-items:center;gap:7px}
+    .header small{display:block;color:var(--muted);font-size:10.5px;direction:ltr;text-align:right}
+    .ver{font-size:10px;padding:2px 8px;border-radius:999px;background:rgba(245,158,11,.18);color:#fde68a;border:1px solid rgba(245,158,11,.55);direction:ltr;font-weight:700}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:15px;padding:12px;margin-bottom:10px}
+    .row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
     @media(max-width:480px){.grid2{grid-template-columns:1fr}}
-    .conn-card{background:var(--elev);border:1.5px solid var(--border);border-radius:13px;padding:11px 13px;display:flex;flex-direction:column;gap:6px}
+    /* Stage Selector Menu */
+    .stage-bar{display:flex;gap:6px;overflow-x:auto;padding-bottom:3px;-webkit-overflow-scrolling:touch}
+    .stage-btn{flex:0 0 auto;border:1.5px solid var(--border);background:var(--elev);color:var(--muted);padding:7px 11px;border-radius:11px;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;transition:.15s}
+    .stage-btn.active{background:linear-gradient(135deg,#0ea5e9,#0284c7);border-color:#7dd3fc;color:#fff;box-shadow:0 0 12px rgba(56,189,248,.35)}
+    .stage-panel{display:none}
+    .stage-panel.active{display:block}
+    .conn-card{background:var(--elev);border:1.5px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:5px}
     .conn-card.ok{border-color:rgba(34,197,94,.6);background:rgba(34,197,94,.08)}
     .conn-card.bad{border-color:rgba(239,68,68,.55);background:rgba(239,68,68,.08)}
-    .conn-card .label{font-size:11.5px;color:var(--muted)}
-    .conn-card .val{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:6px}
-    .conn-card .sub{font-size:10.5px;color:var(--muted);direction:ltr;text-align:right}
-    .sig-row{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:2px;font-size:11px}
-    .sig-badge{padding:1px 8px;border-radius:999px;font-weight:700;font-size:10.5px;border:1px solid var(--border);color:var(--muted);background:rgba(148,163,184,.12)}
+    .conn-card .label{font-size:11px;color:var(--muted)}
+    .conn-card .val{font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:6px}
+    .conn-card .sub{font-size:10px;color:var(--muted);direction:ltr;text-align:right}
+    .sig-row{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:10.5px}
+    .sig-badge{padding:1px 7px;border-radius:999px;font-weight:700;font-size:10px;border:1px solid var(--border);color:var(--muted);background:rgba(148,163,184,.12)}
     .sig-great{color:#86efac;border-color:rgba(34,197,94,.6);background:rgba(34,197,94,.16)}
     .sig-good{color:#bbf7d0;border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.12)}
     .sig-mid{color:#fde68a;border-color:rgba(245,158,11,.55);background:rgba(245,158,11,.15)}
     .sig-weak{color:#fed7aa;border-color:rgba(249,115,22,.6);background:rgba(249,115,22,.16)}
     .sig-bad{color:#fecaca;border-color:rgba(239,68,68,.6);background:rgba(239,68,68,.16)}
-    .sig-bar{width:100%;height:6px;border-radius:999px;background:#0a1322;overflow:hidden;border:1px solid #1e3252}
+    .sig-bar{width:100%;height:5px;border-radius:999px;background:#0a1322;overflow:hidden;border:1px solid #1e3252}
     .sig-fill{height:100%;width:0%;border-radius:999px;transition:width .25s ease}
-    .dot{width:9px;height:9px;border-radius:50%;background:var(--danger);flex-shrink:0}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--danger);flex-shrink:0}
     .dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}
     .dot.warn{background:var(--warn);box-shadow:0 0 8px var(--warn)}
-    .alert{display:none;background:rgba(239,68,68,.15);border:1px solid var(--danger);color:#fee2e2;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:12.5px}
+    .alert{display:none;background:rgba(239,68,68,.15);border:1px solid var(--danger);color:#fee2e2;border-radius:12px;padding:9px 12px;margin-bottom:10px;font-size:12px}
     .alert.show{display:block}
-    .btn{border:1px solid var(--border);background:var(--card2);color:var(--text);padding:9px 12px;border-radius:10px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+    .alert.warn{background:rgba(245,158,11,.14);border-color:var(--warn);color:#fef3c7}
+    .btn{border:1px solid var(--border);background:var(--card2);color:var(--text);padding:8px 12px;border-radius:10px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
     .btn-primary{background:linear-gradient(135deg,#0ea5e9,#0284c7);border-color:#38bdf8;color:#fff}
-    .btn-sm{padding:6px 10px;font-size:11.5px;border-radius:8px}
-    .dev-list{display:grid;gap:7px;margin-top:8px}
-    .dev-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--elev);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:12px}
-    .dev-item.target{border-color:var(--accent)}
-    .board{background:linear-gradient(160deg,#102036,#0d1829);border:2px solid var(--border);border-radius:16px;padding:14px;text-align:center}
-    .board.on{border-color:#3b82f6;box-shadow:0 0 22px rgba(59,130,246,.28)}
-    .led{width:86px;height:86px;border-radius:50%;margin:14px auto 6px;background:#172336;border:3px solid #2c4365;display:grid;place-items:center;font-family:inherit;font-weight:700;font-size:14px;color:var(--muted);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .12s ease,box-shadow .18s ease,border-color .18s ease,background .18s ease}
+    .btn-ok{background:rgba(34,197,94,.18);border-color:var(--ok);color:#86efac}
+    .btn-danger{background:rgba(239,68,68,.18);border-color:var(--danger);color:#fca5a5}
+    .btn-sm{padding:6px 9px;font-size:11px;border-radius:8px}
+    .board{background:linear-gradient(160deg,#102036,#0d1829);border:2px solid var(--border);border-radius:14px;padding:12px;text-align:center}
+    .board.on{border-color:#3b82f6;box-shadow:0 0 20px rgba(59,130,246,.28)}
+    .led{width:80px;height:80px;border-radius:50%;margin:12px auto 6px;background:#172336;border:3px solid #2c4365;display:grid;place-items:center;font-family:inherit;font-weight:700;font-size:13.5px;color:var(--muted);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .12s ease}
     .led:active{transform:scale(.94)}
     .led.on{background:radial-gradient(circle at 35% 35%,#bfdbfe,#3b82f6 58%,#1d4ed8);border-color:#dbeafe;color:#fff;box-shadow:0 0 18px rgba(59,130,246,.95)}
-    .led-hint{font-size:10.5px;color:var(--muted);margin-top:2px}
-    .log{background:#070e19;border:1px solid var(--border);border-radius:10px;padding:9px;font-family:monospace;font-size:11px;direction:ltr;text-align:left;height:145px;overflow-y:auto;color:#cbd5e1}
+    .led.relay.on{background:radial-gradient(circle at 35% 35%,#bbf7d0,#22c55e 58%,#15803d);border-color:#dcfce7;box-shadow:0 0 18px rgba(34,197,94,.9)}
+    .led-hint{font-size:10px;color:var(--muted)}
+    /* Tank Gauge */
+    .tank-wrap{display:flex;align-items:center;gap:14px;justify-content:center;flex-wrap:wrap;padding:6px 0}
+    .tank{position:relative;width:110px;height:150px;border:3px solid #3d5d8c;border-radius:14px 14px 20px 20px;background:#081221;overflow:hidden}
+    .tank-water{position:absolute;bottom:0;left:0;right:0;height:0%;background:linear-gradient(180deg,#38bdf8,#0284c7 65%,#0369a1);transition:height .4s ease}
+    .tank-pct{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;font-weight:800;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.7)}
+    .kpi{background:var(--elev);border:1px solid var(--border);border-radius:11px;padding:9px 11px;text-align:center}
+    .kpi .k-lbl{font-size:10.5px;color:var(--muted)}
+    .kpi .k-val{font-size:15px;font-weight:800;margin-top:2px}
+    .field{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+    .field label{font-size:11px;color:var(--muted)}
+    .field input{background:#091322;border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:9px;font-family:monospace;font-size:13px;direction:ltr;text-align:center}
+    .dev-list{display:grid;gap:6px;margin-top:7px}
+    .dev-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--elev);border:1px solid var(--border);border-radius:10px;padding:7px 10px;font-size:11.5px}
+    .dev-item.target{border-color:var(--accent)}
+    .log{background:#070e19;border:1px solid var(--border);border-radius:10px;padding:8px;font-family:monospace;font-size:10.5px;direction:ltr;text-align:left;height:130px;overflow-y:auto;color:#cbd5e1}
     .log .rx{color:#86efac}.log .tx{color:#7dd3fc}.log .sys{color:#fcd34d}
   </style>
 </head>
@@ -61,24 +82,41 @@
   <div class="app">
     <div class="header">
       <div>
-        <h1>کنترل مخزن آب <span class="ver">V2.5</span></h1>
-        <small>Single BLE Gateway (Tank) · Pure ESP-NOW (C3 Pump)</small>
+        <h1>کنترل مخزن آب <span class="ver">V3.1.T0</span></h1>
+        <small>All-in-One Test Edition · Single BLE Gateway + ESP-NOW</small>
       </div>
       <div class="row">
         <button class="btn btn-primary btn-sm" id="btnScan" type="button">اسکن خودکار</button>
-        <button class="btn btn-sm" style="border-color:var(--danger);color:#fca5a5" id="btnDisc" type="button">قطع</button>
+        <button class="btn btn-danger btn-sm" id="btnDisc" type="button">قطع</button>
       </div>
     </div>
 
-    <div class="alert" id="espAlert">
-      <strong>هشدار بحرانی ارتباط!</strong> ارتباط <strong>ESP-NOW</strong> بین برد تانک و برد پمپ قطع شده است. در نسخه کنترل پمپ، رله به‌صورت ایمن خاموش می‌شود.
+    <!-- Top Stage Selector Menu -->
+    <div class="card" style="padding:9px 10px">
+      <div style="font-size:11px;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center">
+        <span>منوی انتخاب مرحله تست (بدون نیاز به آپلود مجدد بردها):</span>
+        <strong style="color:#7dd3fc" id="activeStageTxt">مرحله ۱</strong>
+      </div>
+      <div class="stage-bar" id="stageBar">
+        <button class="stage-btn active" data-st="1" type="button">۱. ارتباط و LED</button>
+        <button class="stage-btn" data-st="2" type="button">۲. سنسور تانک</button>
+        <button class="stage-btn" data-st="3" type="button">۳. سنسور و رله پمپ</button>
+        <button class="stage-btn" data-st="4" type="button">۴. خودکار و خشک‌کاری</button>
+        <button class="stage-btn" data-st="5" type="button">۵. تنظیمات و NVS</button>
+      </div>
     </div>
 
-    <!-- 2 Live Connection Cards (Single BLE Gateway Architecture) -->
-    <div class="grid2" style="margin-bottom:12px">
+    <!-- Alerts -->
+    <div class="alert" id="espAlert">
+      <strong>هشدار بحرانی ارتباط!</strong> ارتباط <strong>ESP-NOW</strong> قطع است — رله پمپ به‌صورت ایمن خاموش نگه داشته می‌شود.
+    </div>
+    <div class="alert warn" id="faultAlert"></div>
+
+    <!-- Always-visible 2-Link Live Connection Bar -->
+    <div class="grid2" style="margin-bottom:10px">
       <div class="conn-card bad" id="cardEspNow">
-        <span class="label">۱. برد تانک ↔ برد پمپ (ESP-NOW - حیاتی)</span>
-        <span class="val"><span class="dot" id="dotEspNow"></span><span id="txtEspNow">نامشخص (منتظر داده)</span></span>
+        <span class="label">۱. برد تانک ↔ برد پمپ (ESP-NOW)</span>
+        <span class="val"><span class="dot" id="dotEspNow"></span><span id="txtEspNow">منتظر اتصال</span></span>
         <div class="sig-row">
           <span class="sig-badge" id="badgeEspNow">بدون سیگنال</span>
           <span style="direction:ltr;font-family:monospace;color:var(--muted)" id="dbmEspNow">-- dBm</span>
@@ -99,38 +137,135 @@
       </div>
     </div>
 
-    <div class="grid2" style="margin-bottom:12px">
-      <div class="board" id="b1">
-        <strong>برد اول (تانک): WaterTank-Tank</strong>
-        <div style="font-size:11px;color:var(--muted);direction:ltr">ESP32-WROOM-32 · GPIO2 · Link: GPIO25</div>
-        <button class="led" id="led1" type="button" aria-label="تغییر وضعیت برد تانک">OFF</button>
-        <div class="led-hint">برای روشن / خاموش لمس کنید</div>
+    <!-- STAGE 1: Link & LED Toggle Test -->
+    <div class="stage-panel active" id="panel1">
+      <div class="grid2" style="margin-bottom:10px">
+        <div class="board" id="b1">
+          <strong>برد اول (تانک)</strong>
+          <div style="font-size:10.5px;color:var(--muted);direction:ltr">ESP32-WROOM-32 · GPIO2 · Link:25</div>
+          <button class="led" id="led1" type="button">OFF</button>
+          <div class="led-hint">برای روشن/خاموش لمس کنید</div>
+        </div>
+        <div class="board" id="b2">
+          <strong>برد دوم (پمپ)</strong>
+          <div style="font-size:10.5px;color:var(--muted);direction:ltr">ESP32-C3 · GPIO10 · Link:4</div>
+          <button class="led" id="led2" type="button">OFF</button>
+          <div class="led-hint">کنترل از طریق ESP-NOW</div>
+        </div>
       </div>
-
-      <div class="board" id="b2">
-        <strong>برد دوم (پمپ): WaterTank-Pump</strong>
-        <div style="font-size:11px;color:var(--muted);direction:ltr">ESP32-C3 (ESP-NOW فقط) · GPIO8 · Link: GPIO4</div>
-        <button class="led" id="led2" type="button" aria-label="تغییر وضعیت برد پمپ">OFF</button>
-        <div class="led-hint">کنترل از طریق برد تانک (ESP-NOW)</div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="row" style="justify-content:space-between;margin-bottom:6px">
-        <strong style="font-size:12.5px">درگاه BLE شناسایی‌شده (WaterTank-Tank)</strong>
-        <span style="font-size:11px;color:var(--muted)">≥-55 خیلی قوی · ≥-67 قوی · ≥-77 متوسط · ≥-86 ضعیف</span>
-      </div>
-      <div class="dev-list" id="devList"><div style="color:var(--muted);font-size:12px;">در حال اسکن خودکار...</div></div>
-    </div>
-
-    <div class="card">
-      <div class="row" style="margin-bottom:8px;justify-content:space-between">
-        <div class="row">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
           <button class="btn btn-sm" id="bothOn" type="button">روشن هر دو</button>
           <button class="btn btn-sm" id="bothOff" type="button">خاموش هر دو</button>
           <button class="btn btn-sm" id="reqStatus" type="button">استعلام وضعیت</button>
         </div>
-        <button class="btn btn-sm" id="clearLog" type="button">پاک کردن لاگ</button>
+      </div>
+    </div>
+
+    <!-- STAGE 2: Tank Sensors -->
+    <div class="stage-panel" id="panel2">
+      <div class="card">
+        <strong style="font-size:12.5px">سنسورهای برد تانک (رله پمپ در این مرحله قفل/خاموش است)</strong>
+        <div class="tank-wrap">
+          <div class="tank">
+            <div class="tank-water" id="tankWater"></div>
+            <div class="tank-pct" id="tankPct">--%</div>
+          </div>
+          <div style="flex:1;min-width:170px;display:grid;gap:8px">
+            <div class="kpi">
+              <div class="k-lbl">فاصله سنسور آلتراسونیک (Trig:5 / Echo:18)</div>
+              <div class="k-val" id="valCm">-- cm</div>
+            </div>
+            <div class="kpi">
+              <div class="k-lbl">فلوتر ایمنی بالا (GPIO19)</div>
+              <div class="k-val" id="valFloat">نامشخص</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STAGE 3: Pump Sensors & Manual Relay Test -->
+    <div class="stage-panel" id="panel3">
+      <div class="card">
+        <div class="grid2" style="margin-bottom:10px">
+          <div class="kpi">
+            <div class="k-lbl">سنسور آب ورودی (C3 · GPIO6)</div>
+            <div class="k-val" id="valWaterIn">--</div>
+          </div>
+          <div class="kpi">
+            <div class="k-lbl">فلومتر خروجی (C3 · GPIO7)</div>
+            <div class="k-val" id="valFlow">-- pps</div>
+          </div>
+        </div>
+        <div class="board" id="bRelay">
+          <strong>تست دستی رله پمپ (C3 · GPIO5)</strong>
+          <div style="font-size:10.5px;color:var(--muted)">ایمنی فعال: قطع لینک ESP-NOW یا پرشدن فلوتر رله را فوراً خاموش می‌کند</div>
+          <button class="led relay" id="btnRelay" type="button">OFF</button>
+          <div class="led-hint">برای روشن/خاموش دستی رله لمس کنید</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STAGE 4: Full Auto & Dry-Run Escalation -->
+    <div class="stage-panel" id="panel4">
+      <div class="card">
+        <div class="grid2" style="margin-bottom:9px">
+          <div class="kpi">
+            <div class="k-lbl">سطح آب فعلی مخزن</div>
+            <div class="k-val" id="autoPct">--%</div>
+          </div>
+          <div class="kpi">
+            <div class="k-lbl">وضعیت پمپ (خودکار)</div>
+            <div class="k-val" id="autoPump">--</div>
+          </div>
+          <div class="kpi">
+            <div class="k-lbl">وضعیت خطا / ایمنی</div>
+            <div class="k-val" id="autoFault">سالم</div>
+          </div>
+          <div class="kpi">
+            <div class="k-lbl">شمارنده تلاش مجدد</div>
+            <div class="k-val" id="autoRetry">0 / 0</div>
+          </div>
+        </div>
+        <div class="row" style="justify-content:space-between">
+          <button class="btn btn-ok btn-sm" id="btnResetFault" type="button">ریست خطا و شروع مجدد</button>
+          <span style="font-size:10.5px;color:var(--muted)">برنامه خودکار حتی بدون گوشی مستقل اجرا می‌شود</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- STAGE 5: Config & NVS -->
+    <div class="stage-panel" id="panel5">
+      <div class="card">
+        <strong style="font-size:12.5px;display:block;margin-bottom:8px">تنظیمات سیستم (ذخیره دائم در حافظه NVS بردها)</strong>
+        <div class="grid2">
+          <div class="field"><label>ارتفاع کل مخزن (cm)</label><input id="cfgTh" type="number" value="120"></div>
+          <div class="field"><label>فاصله سنسور تا حداکثر آب (cm)</label><input id="cfgOf" type="number" value="15"></div>
+          <div class="field"><label>درصد شروع پمپ (%)</label><input id="cfgSp" type="number" value="80"></div>
+          <div class="field"><label>درصد توقف پمپ (%)</label><input id="cfgEp" type="number" value="95"></div>
+          <div class="field"><label>زمان بررسی فلومتر پس از استارت (s)</label><input id="cfgFs" type="number" value="5"></div>
+          <div class="field"><label>حداقل پالس فلومتر (pps)</label><input id="cfgMp" type="number" value="2"></div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;margin-top:4px" id="btnSaveCfg" type="button">ذخیره و ارسال تنظیمات به هر دو برد</button>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:8px">مرحله ۶ (Web OTA): پس از تأیید نسخه آزمایشی و خروج از حالت T، در ArduinoDroid گزینه <code>Default 4MB with spiffs</code> را فعال کنید.</div>
+      </div>
+    </div>
+
+    <!-- BLE Scanner -->
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:5px">
+        <strong style="font-size:12px">درگاه BLE (WaterTank-Tank)</strong>
+        <span style="font-size:10px;color:var(--muted)">≥-55 خیلی قوی · ≥-67 قوی · ≥-77 متوسط · ≥-86 ضعیف</span>
+      </div>
+      <div class="dev-list" id="devList"><div style="color:var(--muted);font-size:11.5px;">در حال اسکن خودکار...</div></div>
+    </div>
+
+    <!-- Log -->
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <strong style="font-size:12px">لاگ زنده (TX / RX)</strong>
+        <button class="btn btn-sm" id="clearLog" type="button">پاک کردن</button>
       </div>
       <div class="log" id="logBox"></div>
     </div>
@@ -138,37 +273,41 @@
 
   <script>
     const el = id => document.getElementById(id);
+    const faultNames = {
+      0: "سالم",
+      1: "قطع ارتباط ESP-NOW",
+      2: "نبود آب ورودی",
+      3: "پمپ دچار مشکل است (جریان نداریم)",
+      4: "در انتظار تلاش مجدد",
+      5: "فلوتر ایمنی بالا فعال (مخزن پر)"
+    };
+    const stageTitles = {1:"مرحله ۱: ارتباط و LED",2:"مرحله ۲: سنسور تانک",3:"مرحله ۳: سنسور و رله پمپ",4:"مرحله ۴: کنترل خودکار",5:"مرحله ۵: تنظیمات NVS"};
+
     const state = {
-      led1: 0, led2: 0,
-      bleConnected: false, bleName: "",
-      tankInRange: false,
+      stage: 1, l1: 0, l2: 0,
+      bleConnected: false, tankInRange: false, tankRssi: null,
       espOk: null, rssi: null, ageSec: null,
-      tankRssi: null,
-      rxBuf: ""
+      pct: 0, cm: 0, fl: 0, rel: 0, wi: 0, fp: 0, fc: 0, rr: 0, rt: 0,
+      sp: 80, ep: 95, th: 120, of: 15, fs: 5, mp: 2,
+      cfgLoaded: false, rxBuf: ""
     };
 
     function sigInfo(val) {
-      if (typeof val !== "number" || val <= -900 || val >= 0) {
-        return { label: "بدون سیگنال", cls: "", pct: 0, color: "#475569", text: "-- dBm" };
-      }
-      if (val >= -55) return { label: "خیلی قوی", cls: "sig-great", pct: 100, color: "#22c55e", text: val + " dBm" };
-      if (val >= -67) return { label: "قوی", cls: "sig-good", pct: 78, color: "#4ade80", text: val + " dBm" };
-      if (val >= -77) return { label: "متوسط", cls: "sig-mid", pct: 54, color: "#f59e0b", text: val + " dBm" };
-      if (val >= -86) return { label: "ضعیف", cls: "sig-weak", pct: 30, color: "#f97316", text: val + " dBm" };
-      return { label: "خیلی ضعیف", cls: "sig-bad", pct: 12, color: "#ef4444", text: val + " dBm" };
+      if (typeof val !== "number" || val <= -900 || val >= 0) return { label:"بدون سیگنال", cls:"", pct:0, color:"#475569", text:"-- dBm" };
+      if (val >= -55) return { label:"خیلی قوی", cls:"sig-great", pct:100, color:"#22c55e", text:val+" dBm" };
+      if (val >= -67) return { label:"قوی", cls:"sig-good", pct:78, color:"#4ade80", text:val+" dBm" };
+      if (val >= -77) return { label:"متوسط", cls:"sig-mid", pct:54, color:"#f59e0b", text:val+" dBm" };
+      if (val >= -86) return { label:"ضعیف", cls:"sig-weak", pct:30, color:"#f97316", text:val+" dBm" };
+      return { label:"خیلی ضعیف", cls:"sig-bad", pct:12, color:"#ef4444", text:val+" dBm" };
     }
-
-    function applySig(badgeId, dbmId, barId, val) {
+    function applySig(bId, dId, barId, val) {
       const s = sigInfo(val);
-      const b = el(badgeId);
-      b.className = "sig-badge " + s.cls;
-      b.textContent = s.label;
-      el(dbmId).textContent = s.text;
-      const bar = el(barId);
-      bar.style.width = s.pct + "%";
-      bar.style.background = s.color;
+      el(bId).className = "sig-badge " + s.cls;
+      el(bId).textContent = s.label;
+      el(dId).textContent = s.text;
+      el(barId).style.width = s.pct + "%";
+      el(barId).style.background = s.color;
     }
-
     function log(msg, cls = "sys") {
       const box = el("logBox");
       const d = document.createElement("div");
@@ -179,44 +318,86 @@
       while (box.children.length > 90) box.removeChild(box.firstChild);
     }
 
-    function render() {
-      el("b1").classList.toggle("on", !!state.led1);
-      el("led1").classList.toggle("on", !!state.led1);
-      el("led1").textContent = state.led1 ? "ON" : "OFF";
-      el("b2").classList.toggle("on", !!state.led2);
-      el("led2").classList.toggle("on", !!state.led2);
-      el("led2").textContent = state.led2 ? "ON" : "OFF";
+    function setActiveStageUI(st) {
+      state.stage = st;
+      el("activeStageTxt").textContent = stageTitles[st] || ("مرحله " + st);
+      document.querySelectorAll(".stage-btn").forEach(b => b.classList.toggle("active", parseInt(b.dataset.st,10) === st));
+      document.querySelectorAll(".stage-panel").forEach(p => p.classList.remove("active"));
+      const pan = el("panel" + st);
+      if (pan) pan.classList.add("active");
+    }
 
-      // 1) Board <-> Board (ESP-NOW)
+    function render() {
+      // Connection cards
       const cE = el("cardEspNow"), dE = el("dotEspNow");
       if (!state.bleConnected) {
-        cE.className = "conn-card";
-        dE.className = "dot warn";
+        cE.className = "conn-card"; dE.className = "dot warn";
         el("txtEspNow").textContent = "منتظر اتصال به برد تانک";
         el("subEspNow").textContent = "ESP-NOW Heartbeat";
         el("espAlert").classList.remove("show");
         applySig("badgeEspNow", "dbmEspNow", "barEspNow", null);
       } else if (state.espOk === true) {
-        cE.className = "conn-card ok";
-        dE.className = "dot ok";
+        cE.className = "conn-card ok"; dE.className = "dot ok";
         el("txtEspNow").textContent = "متصل (سالم)";
         el("subEspNow").textContent = "Heartbeat · Last: " + (state.ageSec ?? 0) + "s";
         el("espAlert").classList.remove("show");
         applySig("badgeEspNow", "dbmEspNow", "barEspNow", state.rssi);
       } else if (state.espOk === false) {
-        cE.className = "conn-card bad";
-        dE.className = "dot";
+        cE.className = "conn-card bad"; dE.className = "dot";
         el("txtEspNow").textContent = "قطع ارتباط!";
         el("subEspNow").textContent = "Heartbeat Timeout > 5s";
         el("espAlert").classList.add("show");
         applySig("badgeEspNow", "dbmEspNow", "barEspNow", null);
       }
 
-      // 2) Phone <-> Tank Gateway (BLE)
       el("cardBleTank").className = "conn-card " + (state.bleConnected ? "ok" : (state.tankInRange ? "" : "bad"));
       el("dotBleTank").className = "dot " + (state.bleConnected ? "ok" : (state.tankInRange ? "warn" : ""));
       el("txtBleTank").textContent = state.bleConnected ? "متصل (فعال)" : (state.tankInRange ? "در دسترس (آماده)" : "خارج از دسترس");
       applySig("badgeBleTank", "dbmBleTank", "barBleTank", (state.bleConnected || state.tankInRange) ? state.tankRssi : null);
+
+      // Fault banner
+      const fa = el("faultAlert");
+      if (state.fc >= 2 && state.espOk !== false) {
+        fa.textContent = "وضعیت هشدار: " + (faultNames[state.fc] || ("کد " + state.fc)) + (state.rr > 0 ? (" · دور " + state.rr + " تلاش " + state.rt) : "");
+        fa.classList.add("show");
+      } else fa.classList.remove("show");
+
+      // Stage 1
+      el("b1").classList.toggle("on", !!state.l1);
+      el("led1").classList.toggle("on", !!state.l1);
+      el("led1").textContent = state.l1 ? "ON" : "OFF";
+      el("b2").classList.toggle("on", !!state.l2);
+      el("led2").classList.toggle("on", !!state.l2);
+      el("led2").textContent = state.l2 ? "ON" : "OFF";
+
+      // Stage 2
+      const pct = Math.max(0, Math.min(100, state.pct || 0));
+      el("tankWater").style.height = pct + "%";
+      el("tankPct").textContent = state.bleConnected ? (pct + "%") : "--%";
+      el("valCm").textContent = state.bleConnected ? (state.cm + " cm") : "-- cm";
+      el("valFloat").textContent = state.bleConnected ? (state.fl ? "فعال (مخزن پر!)" : "باز (نرمال)") : "نامشخص";
+      el("valFloat").style.color = state.fl ? "#fca5a5" : "#86efac";
+
+      // Stage 3
+      el("valWaterIn").textContent = state.bleConnected ? (state.wi ? "آب موجود است" : "قطع / بدون آب") : "--";
+      el("valWaterIn").style.color = state.wi ? "#86efac" : "#fca5a5";
+      el("valFlow").textContent = state.bleConnected ? (state.fp + " pps") : "-- pps";
+      el("bRelay").classList.toggle("on", !!state.rel);
+      el("btnRelay").classList.toggle("on", !!state.rel);
+      el("btnRelay").textContent = state.rel ? "ON" : "OFF";
+
+      // Stage 4
+      el("autoPct").textContent = state.bleConnected ? (pct + "%") : "--%";
+      el("autoPump").textContent = state.rel ? "روشن" : "خاموش";
+      el("autoPump").style.color = state.rel ? "#86efac" : "#93a7c6";
+      el("autoFault").textContent = faultNames[state.fc] || ("کد " + state.fc);
+      el("autoRetry").textContent = "دور " + state.rr + " · تلاش " + state.rt;
+    }
+
+    function send(obj) {
+      const s = JSON.stringify(obj) + "\n";
+      log("TX: " + s.trim(), "tx");
+      if (window.AndroidBLE && window.AndroidBLE.sendCommand) window.AndroidBLE.sendCommand(s);
     }
 
     function handleLine(line) {
@@ -225,21 +406,29 @@
       log("RX: " + clean, "rx");
       try {
         const d = JSON.parse(clean);
-        if (typeof d.l1 === "number") state.led1 = d.l1;
-        if (typeof d.l2 === "number") state.led2 = d.l2;
+        if (typeof d.st === "number") setActiveStageUI(d.st);
+        if (typeof d.l1 === "number") state.l1 = d.l1;
+        if (typeof d.l2 === "number") state.l2 = d.l2;
         if (typeof d.en === "number") state.espOk = d.en === 1;
         if (typeof d.rssi === "number" && d.rssi !== 0) state.rssi = d.rssi;
         if (typeof d.age === "number") state.ageSec = d.age;
+        if (typeof d.pct === "number") state.pct = d.pct;
+        if (typeof d.cm === "number") state.cm = d.cm;
+        if (typeof d.fl === "number") state.fl = d.fl;
+        if (typeof d.rel === "number") state.rel = d.rel;
+        if (typeof d.wi === "number") state.wi = d.wi;
+        if (typeof d.fp === "number") state.fp = d.fp;
+        if (typeof d.fc === "number") state.fc = d.fc;
+        if (typeof d.rr === "number") state.rr = d.rr;
+        if (typeof d.rt === "number") state.rt = d.rt;
+        if (!state.cfgLoaded && typeof d.th === "number") {
+          el("cfgTh").value = d.th; el("cfgOf").value = d.of;
+          el("cfgSp").value = d.sp; el("cfgEp").value = d.ep;
+          el("cfgFs").value = d.fs; el("cfgMp").value = d.mp;
+          state.cfgLoaded = true;
+        }
         render();
       } catch (e) {}
-    }
-
-    function send(obj) {
-      const s = JSON.stringify(obj) + "\n";
-      log("TX: " + s.trim(), "tx");
-      if (window.AndroidBLE && window.AndroidBLE.sendCommand) {
-        window.AndroidBLE.sendCommand(s);
-      }
     }
 
     window.WaterTankBridge = {
@@ -247,47 +436,32 @@
       onConnection(info) {
         const parts = String(info).split("|");
         state.bleConnected = parts[0] === "connected";
-        state.bleName = parts[1] || "";
-        if (!state.bleConnected) {
-          state.espOk = null;
-          state.rssi = null;
-          state.rxBuf = "";
-        }
+        if (!state.bleConnected) { state.espOk = null; state.rssi = null; state.rxBuf = ""; state.cfgLoaded = false; }
         render();
       },
-      onBleRssi(rssiStr) {
-        const r = parseInt(rssiStr, 10);
-        if (!isNaN(r) && r < 0 && r > -150) {
-          state.tankRssi = r;
-          render();
-        }
+      onBleRssi(rStr) {
+        const r = parseInt(rStr, 10);
+        if (!isNaN(r) && r < 0 && r > -150) { state.tankRssi = r; render(); }
       },
       onDevices(jsonStr) {
         let arr = [];
         try { arr = JSON.parse(jsonStr); } catch (e) {}
         state.tankInRange = false;
         arr.forEach(d => {
-          const nm = (d.name || "").toLowerCase();
-          if (nm.includes("tank")) {
+          if ((d.name || "").toLowerCase().includes("tank")) {
             state.tankInRange = true;
             if (typeof d.rssi === "number" && d.rssi > -900) state.tankRssi = d.rssi;
           }
         });
-        if (!arr.length) {
-          el("devList").innerHTML = '<div style="color:var(--muted);font-size:12px;">برد تانک یافت نشد — روی «اسکن خودکار» بزنید.</div>';
-        } else {
-          el("devList").innerHTML = arr.map(d => {
-            const isT = (d.name || "").toLowerCase().includes("tank");
-            const s = sigInfo(typeof d.rssi === "number" ? d.rssi : null);
-            return `<div class="dev-item ${isT ? "target" : ""}">
-              <div><strong>${d.name}</strong><div style="font-size:10px;color:var(--muted);direction:ltr">${d.address}</div></div>
-              <div class="row" style="gap:6px">
-                <span class="sig-badge ${s.cls}">${s.label} (${s.text})</span>
-                <button class="btn btn-primary btn-sm" onclick="window.AndroidBLE.connect('${d.address}')">اتصال</button>
-              </div>
-            </div>`;
-          }).join("");
-        }
+        if (!arr.length) el("devList").innerHTML = '<div style="color:var(--muted);font-size:11.5px;">برد تانک یافت نشد — روی «اسکن خودکار» بزنید.</div>';
+        else el("devList").innerHTML = arr.map(d => {
+          const isT = (d.name || "").toLowerCase().includes("tank");
+          const s = sigInfo(typeof d.rssi === "number" ? d.rssi : null);
+          return `<div class="dev-item ${isT ? "target" : ""}">
+            <div><strong>${d.name}</strong><div style="font-size:9.5px;color:var(--muted);direction:ltr">${d.address}</div></div>
+            <div class="row" style="gap:5px"><span class="sig-badge ${s.cls}">${s.label} (${s.text})</span>
+            <button class="btn btn-primary btn-sm" onclick="window.AndroidBLE.connect('${d.address}')">اتصال</button></div></div>`;
+        }).join("");
         render();
       },
       onTelemetryChunk(chunk) {
@@ -298,23 +472,39 @@
           state.rxBuf = state.rxBuf.slice(idx + 1);
           handleLine(line);
         }
-        if (state.rxBuf.length > 256) state.rxBuf = "";
+        if (state.rxBuf.length > 512) state.rxBuf = "";
       }
     };
 
-    el("btnScan").onclick = () => {
-      if (window.AndroidBLE && window.AndroidBLE.startScan) window.AndroidBLE.startScan();
-      else log("Preview mode: open inside Android APK.", "sys");
-    };
+    // Event Bindings
+    document.querySelectorAll(".stage-btn").forEach(btn => {
+      btn.onclick = () => {
+        const st = parseInt(btn.dataset.st, 10);
+        setActiveStageUI(st);
+        send({ cmd: "stage", val: st });
+      };
+    });
+    el("btnScan").onclick = () => { if (window.AndroidBLE && window.AndroidBLE.startScan) window.AndroidBLE.startScan(); else log("Preview mode."); };
     el("btnDisc").onclick = () => { if (window.AndroidBLE) window.AndroidBLE.disconnect(); };
-    el("led1").onclick = () => send({ cmd: "led", target: 1, val: state.led1 ? 0 : 1 });
-    el("led2").onclick = () => send({ cmd: "led", target: 2, val: state.led2 ? 0 : 1 });
+    el("led1").onclick = () => send({ cmd: "led", target: 1, val: state.l1 ? 0 : 1 });
+    el("led2").onclick = () => send({ cmd: "led", target: 2, val: state.l2 ? 0 : 1 });
     el("bothOn").onclick = () => send({ cmd: "led", target: 0, val: 1 });
     el("bothOff").onclick = () => send({ cmd: "led", target: 0, val: 0 });
     el("reqStatus").onclick = () => send({ cmd: "status" });
+    el("btnRelay").onclick = () => send({ cmd: "relay", val: state.rel ? 0 : 1 });
+    el("btnResetFault").onclick = () => send({ cmd: "reset_fault" });
+    el("btnSaveCfg").onclick = () => send({
+      cmd: "cfg",
+      th: parseInt(el("cfgTh").value, 10) || 120,
+      of: parseInt(el("cfgOf").value, 10) || 15,
+      sp: parseInt(el("cfgSp").value, 10) || 80,
+      ep: parseInt(el("cfgEp").value, 10) || 95,
+      fs: parseInt(el("cfgFs").value, 10) || 5,
+      mp: parseInt(el("cfgMp").value, 10) || 2
+    });
     el("clearLog").onclick = () => el("logBox").innerHTML = "";
 
-    log("EAD-2ESP32-LevelControler V2.5 loaded.");
+    log("EAD-2ESP32-LevelControler V3.1.T0 loaded.");
     render();
   </script>
 </body>
