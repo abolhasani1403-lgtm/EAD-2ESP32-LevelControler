@@ -1,0 +1,339 @@
+/*
+ * EAD-2ESP32-LevelControler — V3.1.T1 (All-in-One Test Edition — ESP-NOW ONLY)
+ * Board: WaterTank-Pump (ESP32-C3 / SuperMini)
+ *
+ * Pins:
+ *   LED_PIN          = 10  (user-configured LED pin, active HIGH)
+ *   LINK_LED_PIN     = 4   (optional green LED for ESP-NOW link health)
+ *   RELAY_PIN        = 5   (pump relay output)
+ *   WATER_IN_PIN     = 6   (pre-pump water sensor, INPUT_PULLUP, LOW = water present)
+ *   FLOW_PIN         = 7   (post-pump flowmeter pulse input, Interrupt)
+ */
+#include <WiFi.h>
+#include <esp_wifi.h>
+#include <esp_now.h>
+#include <Preferences.h>
+
+#define MY_ID             2
+#define LED_PIN           10
+#define LED_ACTIVE_LOW    0
+#define LINK_LED_PIN      4
+#define RELAY_PIN         5
+#define RELAY_ACTIVE_LOW  0
+#define WATER_IN_PIN      6
+#define WATER_ACTIVE_LOW  1
+#define FLOW_PIN          7
+#define WIFI_CH           1
+
+#define HB_INTERVAL_MS    1000
+#define LINK_TIMEOUT_MS   5000
+
+uint8_t broadcastAddr[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+
+typedef struct __attribute__((packed)) {
+  uint8_t  sender;
+  uint8_t  cmd;        // 1=SET_LED, 2=LED_ACK, 3=HB_PING, 4=HB_ACK, 5=SET_STAGE, 6=SET_RELAY, 7=SET_CFG, 8=PUMP_STAT, 9=RESET_FAULT
+  uint8_t  stage;
+  uint8_t  flags;      // bit0=led, bit1=floatFull, bit2=relayOn, bit3=waterIn, bit4=fault
+  uint8_t  levelPct;
+  uint8_t  startPct;
+  uint8_t  stopPct;
+  uint8_t  faultCode;  // 0=OK,1=NO_LINK,2=NO_WATER,3=NO_FLOW,4=RETRY_WAIT,5=FLOAT_FULL
+  uint16_t flowPps;
+  uint8_t  retryRound;
+  uint8_t  retryTry;
+} EspMsg;
+
+Preferences prefs;
+esp_now_peer_info_t peerInfo = {};
+
+volatile uint8_t led2State = 0;
+volatile uint8_t relayOn = 0;
+volatile uint8_t waterIn = 0;
+volatile uint8_t activeStage = 1;
+volatile uint8_t tankLevelPct = 0;
+volatile uint8_t tankFloatFull = 0;
+volatile uint8_t cfgStartPct = 80;
+volatile uint8_t cfgStopPct = 95;
+volatile uint8_t cfgFlowSec = 5;
+volatile uint16_t cfgMinPps = 2;
+
+volatile uint32_t flowPulses = 0;
+volatile uint16_t flowPps = 0;
+volatile uint8_t faultCode = 0;
+volatile uint8_t retryRound = 0;
+volatile uint8_t retryTry = 0;
+
+volatile int lastRssi = 0;
+volatile unsigned long lastPeerMs = 0;
+volatile bool peerEverSeen = false;
+bool espNowOk = false;
+
+// Retry escalation state machine
+unsigned long pumpStartMs = 0;
+unsigned long retryUntilMs = 0;
+bool waitingRetry = false;
+
+unsigned long lastHbMs = 0;
+unsigned long lastFlowMs = 0;
+
+void IRAM_ATTR onFlowPulse() { flowPulses++; }
+
+void applyLocalLed(uint8_t v) {
+  v = v ? 1 : 0;
+  led2State = v;
+#if LED_ACTIVE_LOW
+  digitalWrite(LED_PIN, v ? LOW : HIGH);
+#else
+  digitalWrite(LED_PIN, v ? HIGH : LOW);
+#endif
+}
+
+void applyRelay(uint8_t on) {
+  on = on ? 1 : 0;
+  if (on && !relayOn) pumpStartMs = millis();
+  relayOn = on;
+#if RELAY_ACTIVE_LOW
+  digitalWrite(RELAY_PIN, on ? LOW : HIGH);
+#else
+  digitalWrite(RELAY_PIN, on ? HIGH : LOW);
+#endif
+}
+
+void sendEspNow(uint8_t cmd) {
+  EspMsg m = {};
+  m.sender     = MY_ID;
+  m.cmd        = cmd;
+  m.stage      = activeStage;
+  m.flags      = (led2State ? 1 : 0) | (relayOn ? 4 : 0) | (waterIn ? 8 : 0) | (faultCode ? 16 : 0);
+  m.levelPct   = tankLevelPct;
+  m.startPct   = cfgStartPct;
+  m.stopPct    = cfgStopPct;
+  m.faultCode  = faultCode;
+  m.flowPps    = flowPps;
+  m.retryRound = retryRound;
+  m.retryTry   = retryTry;
+  esp_now_send(broadcastAddr, (uint8_t *)&m, sizeof(m));
+}
+
+void resetFaults() {
+  faultCode = 0;
+  retryRound = 0;
+  retryTry = 0;
+  waitingRetry = false;
+  retryUntilMs = 0;
+}
+
+#if defined(ESP_ARDUINO_VERSION) && ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3, 3, 0)
+void onDataSent(const wifi_tx_info_t *info, esp_now_send_status_t status) {
+#else
+void onDataSent(const uint8_t *info, esp_now_send_status_t status) {
+#endif
+  (void)info; (void)status;
+}
+
+#if defined(ESP_ARDUINO_VERSION) && ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3, 0, 0)
+void onDataRecv(const esp_now_recv_info_t *info, const uint8_t *data, int len) {
+  if (info && info->rx_ctrl) lastRssi = info->rx_ctrl->rssi;
+#else
+void onDataRecv(const uint8_t *info, const uint8_t *data, int len) {
+  (void)info;
+#endif
+  if (len != (int)sizeof(EspMsg)) return;
+  EspMsg m;
+  memcpy(&m, data, sizeof(m));
+  if (m.sender != 1) return;
+
+  lastPeerMs = millis();
+  peerEverSeen = true;
+
+  tankFloatFull = (m.flags & 2) ? 1 : 0;
+  tankLevelPct  = m.levelPct;
+  if (m.stage >= 1 && m.stage <= 5 && m.cmd == 5) {
+    activeStage = m.stage;
+    prefs.putUChar("stage", activeStage);
+    if (activeStage < 3) applyRelay(0);
+    resetFaults();
+    sendEspNow(8);
+    return;
+  }
+  if (m.cmd == 7) {
+    cfgStartPct = m.startPct;
+    cfgStopPct  = m.stopPct;
+    cfgFlowSec  = m.faultCode;
+    cfgMinPps   = m.flowPps;
+    prefs.putUChar("sp", cfgStartPct);
+    prefs.putUChar("ep", cfgStopPct);
+    prefs.putUChar("fs", cfgFlowSec);
+    prefs.putUShort("mp", cfgMinPps);
+    sendEspNow(8);
+  } else if (m.cmd == 1) {
+    applyLocalLed(m.flags & 1);
+    sendEspNow(2);
+  } else if (m.cmd == 6) {
+    if (activeStage == 3 && espNowOk && !tankFloatFull) {
+      applyRelay(m.flags & 1);
+    } else if (!(m.flags & 1)) {
+      applyRelay(0);
+    }
+    sendEspNow(8);
+  } else if (m.cmd == 9) {
+    resetFaults();
+    sendEspNow(8);
+  } else if (m.cmd == 3) {
+    sendEspNow(4);
+  }
+}
+
+void runAutoLogic(unsigned long now) {
+  if (!espNowOk) {
+    applyRelay(0);
+    faultCode = 1;
+    return;
+  }
+  if (tankFloatFull) {
+    applyRelay(0);
+    faultCode = 5;
+    waitingRetry = false;
+    return;
+  }
+  if (activeStage == 1 || activeStage == 2) {
+    applyRelay(0);
+    faultCode = 0;
+    return;
+  }
+  if (activeStage == 3) {
+    faultCode = 0;
+    return;
+  }
+
+  // Stage 4 & 5: Full automatic + Dry-run escalation
+  if (!waterIn) {
+    applyRelay(0);
+    faultCode = 2; // No inlet water
+    return;
+  } else if (faultCode == 2) {
+    faultCode = 0;
+  }
+
+  if (relayOn) {
+    if (tankLevelPct >= cfgStopPct) {
+      applyRelay(0);
+      resetFaults();
+      return;
+    }
+    // Check flowmeter after startup grace period (default 5s)
+    if (now - pumpStartMs >= (unsigned long)cfgFlowSec * 1000UL) {
+      if (flowPps < cfgMinPps) {
+        applyRelay(0);
+        faultCode = 3; // Pump fault: water present but no flow!
+        retryTry++;
+        waitingRetry = true;
+        if (retryTry < 3) {
+          retryUntilMs = now + 60UL * 1000UL;          // 1 min retry
+        } else {
+          retryTry = 0;
+          retryRound++;
+          if (retryRound <= 5) {
+            retryUntilMs = now + 15UL * 60UL * 1000UL; // 15 min wait (up to 5 rounds)
+          } else {
+            retryUntilMs = now + 60UL * 60UL * 1000UL; // 1 hour loop indefinitely
+          }
+        }
+      } else {
+        // Healthy flow confirmed -> clear retry counters
+        if (retryTry > 0 || retryRound > 0 || faultCode == 3) resetFaults();
+      }
+    }
+  } else {
+    if (waitingRetry) {
+      if ((long)(now - retryUntilMs) >= 0) {
+        waitingRetry = false;
+        if (tankLevelPct <= cfgStartPct && waterIn && !tankFloatFull) {
+          applyRelay(1);
+        }
+      }
+    } else if (tankLevelPct <= cfgStartPct && waterIn && !tankFloatFull) {
+      faultCode = 0;
+      applyRelay(1);
+    }
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  prefs.begin("wt_pump", false);
+  activeStage = prefs.getUChar("stage", 1);
+  cfgStartPct = prefs.getUChar("sp", 80);
+  cfgStopPct  = prefs.getUChar("ep", 95);
+  cfgFlowSec  = prefs.getUChar("fs", 5);
+  cfgMinPps   = prefs.getUShort("mp", 2);
+
+  pinMode(WATER_IN_PIN, INPUT_PULLUP);
+  pinMode(FLOW_PIN, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(FLOW_PIN), onFlowPulse, RISING);
+
+  WiFi.persistent(false);
+  WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false);
+  esp_wifi_set_protocol(WIFI_IF_STA, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N);
+  esp_wifi_set_channel(WIFI_CH, WIFI_SECOND_CHAN_NONE);
+  delay(150);
+
+  if (esp_now_init() != ESP_OK) {
+    Serial.println("ESP-NOW init failed!");
+    while (true) delay(500);
+  }
+  esp_now_register_send_cb(onDataSent);
+  esp_now_register_recv_cb(onDataRecv);
+
+  memcpy(peerInfo.peer_addr, broadcastAddr, 6);
+  peerInfo.channel = WIFI_CH;
+  peerInfo.encrypt = false;
+  esp_now_add_peer(&peerInfo);
+
+  // Initialize outputs AFTER WiFi/ESP-NOW are ready
+  pinMode(LED_PIN, OUTPUT);
+  pinMode(LINK_LED_PIN, OUTPUT);
+  pinMode(RELAY_PIN, OUTPUT);
+  applyLocalLed(0);
+  applyRelay(0);
+  digitalWrite(LINK_LED_PIN, LOW);
+
+  Serial.println("WaterTank-Pump (ESP32-C3) V3.1.T1 READY — ESP-NOW ONLY");
+}
+
+void loop() {
+  unsigned long now = millis();
+
+  // Sample inlet water sensor
+  int wRaw = digitalRead(WATER_IN_PIN);
+#if WATER_ACTIVE_LOW
+  waterIn = (wRaw == LOW) ? 1 : 0;
+#else
+  waterIn = (wRaw == HIGH) ? 1 : 0;
+#endif
+
+  // Calculate flowmeter pps every 1s
+  if (now - lastFlowMs >= 1000) {
+    noInterrupts();
+    uint32_t p = flowPulses;
+    flowPulses = 0;
+    interrupts();
+    flowPps = (uint16_t)p;
+    lastFlowMs = now;
+  }
+
+  // Link health
+  espNowOk = peerEverSeen && (now - lastPeerMs <= LINK_TIMEOUT_MS);
+  digitalWrite(LINK_LED_PIN, espNowOk ? HIGH : LOW);
+
+  runAutoLogic(now);
+
+  if (now - lastHbMs >= HB_INTERVAL_MS) {
+    lastHbMs = now;
+    sendEspNow(3);
+  }
+
+  delay(10);
+}
