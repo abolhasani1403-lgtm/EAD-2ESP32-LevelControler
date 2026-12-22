@@ -1,6 +1,6 @@
 /*
- * EAD-2ESP32-LevelControler — V3.2 (FINAL PRODUCTION RELEASE)
- * Board: WaterTank-Tank (ESP32-WROOM-32) — Single BLE Gateway + ESP-NOW
+ * EAD-2ESP32-LevelControler — V3.2.1 (FINAL PRODUCTION RELEASE)
+ * PAIR 1 (WROOM + C3) — Board: WaterTank-Tank (ESP32-WROOM-32) — Single BLE Gateway + ESP-NOW
  *
  * Pins:
  *   LED_PIN       = 2   (onboard blue LED, initialized AFTER WiFi/BLE + 3-blink confirm)
@@ -31,7 +31,7 @@
 
 #define MY_ID             1
 #define DEV_NAME          "WaterTank-Tank"
-#define FW_VERSION        "3.2"
+#define FW_VERSION        "3.2.1"
 #define LED_PIN           2
 #define LINK_LED_PIN      25
 #define TRIG_PIN          5
@@ -54,7 +54,7 @@
 
 uint8_t broadcastAddr[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
-// Packed 14-byte struct — MUST match WaterTank_Pump_ESP32_C3_V3_2.ino exactly!
+// Packed 14-byte struct — MUST match WaterTank_Pump_ESP32_C3_V3_2_1.ino exactly!
 typedef struct __attribute__((packed)) {
   uint8_t  sender;       // 1=Tank, 2=Pump
   uint8_t  cmd;          // 1=SET_LED, 2=LED_ACK, 3=HB_PING, 4=HB_ACK, 5=SET_MODE, 6=SET_RELAY, 7=SET_CFG, 8=PUMP_STAT, 9=RESET_FAULT
@@ -441,7 +441,7 @@ void setup() {
     digitalWrite(LED_PIN, LOW);  delay(110);
   }
   led1State = 0;
-  Serial.println("WaterTank-Tank V3.2 FINAL READY");
+  Serial.println("WaterTank-Tank [PAIR 1: WROOM-32] V3.2.1 READY");
 }
 
 void loop() {
