@@ -1,0 +1,32 @@
+name: Verify ESP32 firmware
+on:
+  workflow_dispatch:
+  push:
+    paths: ['firmware/WaterTank_*/**', '.github/workflows/verify-esp32.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - sketch: WaterTank_Tank_V3.3.1
+            board: esp32
+          - sketch: WaterTank_Pump_ESP32_C3_V3.3.1
+            board: esp32c3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install Arduino ESP32 3.3.5
+        run: |
+          url=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index --additional-urls "$url"
+          arduino-cli core install esp32:esp32@3.3.5 --additional-urls "$url"
+      - run: arduino-cli compile --fqbn esp32:esp32:${{ matrix.board }}:PartitionScheme=no_ota --output-dir build firmware/${{ matrix.sketch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.sketch }}
+          path: build/*.bin
+          if-no-files-found: error
