@@ -1,0 +1,61 @@
+package ir.ead.lab;
+import android.app.Activity;
+import android.os.*;
+import android.bluetooth.*;
+import android.bluetooth.le.*;
+import android.webkit.*;
+import java.util.*;
+import org.json.JSONObject;
+public class Main extends Activity {
+ final Handler h=new Handler(Looper.getMainLooper());
+ final UUID service=UUID.fromString("cac34800-88fa-4070-80c2-032edbd55a48"), value=UUID.fromString("cac34801-88fa-4070-80c2-032edbd55a48");
+ WebView web; BluetoothGatt g; ScanCallback scan; BluetoothLeScanner scanner;
+ final UUID service50=UUID.fromString("cac34800-88fa-4070-80c2-032edbd55a50"), value50=UUID.fromString("cac34801-88fa-4070-80c2-032edbd55a50");
+ boolean active;
+ void show(String s){web.evaluateJavascript("window.board48 && board48("+JSONObject.quote(s)+")",null);}
+ void stop(String s){
+  h.removeCallbacksAndMessages(null);
+  try{if(scan!=null)scanner.stopScan(scan);}catch(Exception ignored){} scan=null;
+  try{if(g!=null)g.close();}catch(Exception ignored){} g=null; show(s);
+ }
+ final Runnable timeout=()->stop("داده تازه نرسید؛ اتصال مجدد را بزنید");
+ void watch(){h.removeCallbacks(timeout);h.postDelayed(timeout,12000);}
+ void start(){
+  if(!active)return;
+  String[] permissions=Build.VERSION.SDK_INT>=31?new String[]{"android.permission.BLUETOOTH_SCAN","android.permission.BLUETOOTH_CONNECT"}:new String[]{"android.permission.ACCESS_FINE_LOCATION"};
+  for(String p:permissions)if(checkSelfPermission(p)!=0){requestPermissions(permissions,48);return;}
+  stop("جست‌وجوی برد مخزن…");
+  try{
+   scanner=getSystemService(BluetoothManager.class).getAdapter().getBluetoothLeScanner();
+   if(scanner==null){show("بلوتوث را روشن کنید");return;}
+   scan=new ScanCallback(){
+    public void onScanFailed(int code){if(scan==this)stop("خطای جست‌وجو: "+code);}
+    public void onScanResult(int type,ScanResult r){if(scan!=this)return;
+     stop("اتصال به مخزن…"); watch();
+     try{g=r.getDevice().connectGatt(Main.this,false,events,BluetoothDevice.TRANSPORT_LE);}catch(Exception e){stop("خطای اتصال");}
+    }
+   };
+   watch();scanner.startScan(Arrays.asList(new ScanFilter.Builder().setServiceUuid(new ParcelUuid(service)).build(),new ScanFilter.Builder().setServiceUuid(new ParcelUuid(service50)).build()),new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),scan);
+  }catch(Exception e){stop("مجوز و وضعیت بلوتوث را بررسی کنید");}
+ }
+ void read(BluetoothGatt b){if(b!=g)return;try{boolean legacy=b.getService(service)!=null;if(!b.readCharacteristic(b.getService(legacy?service:service50).getCharacteristic(legacy?value:value50)))stop("خواندن ناموفق");}catch(Exception e){stop("سرویس مخزن در دسترس نیست");}}
+ final BluetoothGattCallback events=new BluetoothGattCallback(){
+  public void onConnectionStateChange(BluetoothGatt b,int s,int state){h.post(()->{if(b!=g)return;
+   try{if(s!=0||state!=2||!b.discoverServices())stop("ارتباط گوشی قطع شد");}catch(Exception e){stop("خطای بلوتوث");}});}
+  public void onServicesDiscovered(BluetoothGatt b,int s){h.post(()->{if(b!=g)return;if(s==0)read(b);else stop("خطای شناسایی سرویس مخزن");});}
+  public void onCharacteristicRead(BluetoothGatt b,BluetoothGattCharacteristic c,int s){String x=c.getStringValue(0);h.post(()->{
+   if(b!=g)return;
+   if(s!=0||x==null||!x.matches("[0-9]{1,5},[01],[0-9]{1,3},[01]")){stop("داده نامعتبر");return;}
+   watch();show(x);h.postDelayed(()->read(b),1200);
+  });}
+ };
+ public void onRequestPermissionsResult(int id,String[] p,int[] results){super.onRequestPermissionsResult(id,p,results);if(id!=48)return;
+  if(results.length==0)return;for(int v:results)if(v!=0){show("مجوز بلوتوث یا مکان لازم است");return;}start();}
+ protected void onResume(){super.onResume();active=true;}
+ protected void onStop(){active=false;stop("ارتباط گوشی متوقف شد");super.onStop();}
+ protected void onCreate(Bundle state){super.onCreate(state);web=new WebView(this);
+  web.getSettings().setJavaScriptEnabled(true);web.getSettings().setDomStorageEnabled(true);web.getSettings().setAllowFileAccess(false);
+  web.setWebViewClient(new WebViewClient(){public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}});
+  web.addJavascriptInterface(new Object(){@JavascriptInterface public void connect(){h.post(Main.this::start);}@JavascriptInterface public void disconnect(){h.post(()->stop("ارتباط گوشی قطع شد"));}},"Tank48");
+  setContentView(web);web.loadUrl("file:///android_asset/index.html");}
+}
