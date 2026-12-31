@@ -1,0 +1,36 @@
+name: EAD Lab 4.9
+on:
+  workflow_dispatch:
+  push:
+    paths: ['lab49/**', '.github/workflows/lab49.yml']
+permissions:
+  contents: read
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Chromium regression tests
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" CHROME="$(which google-chrome)" node lab49/test.cjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle -p lab49 assembleDebug --no-daemon
+      - run: cp lab49/build/outputs/apk/debug/*.apk EAD-V4.9.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EAD-Lab49-debug
+          path: EAD-V4.9.apk
+          if-no-files-found: error

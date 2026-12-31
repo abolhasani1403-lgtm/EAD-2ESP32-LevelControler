@@ -1,0 +1,12 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+    namespace 'ir.ead.lab'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'ir.ead.lab49'
+        minSdk 24
+        targetSdk 35
+        versionCode 49
+        versionName '4.9'
+    }
+}
