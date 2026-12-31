@@ -1,0 +1,24 @@
+name: EAD Modular 51
+on:
+  workflow_dispatch:
+  push:
+    paths: ['Arduino51/**','.github/workflows/modular51.yml']
+permissions:
+  contents: read
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - run: |
+          url=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index --additional-urls "$url"
+          arduino-cli core install esp32:esp32@2.0.17 --additional-urls "$url"
+          arduino-cli compile -b esp32:esp32:esp32:PartitionScheme=huge_app --output-dir out/Tank51 Arduino51/Tank51
+          arduino-cli compile -b esp32:esp32:esp32c3 --output-dir out/Pump51 Arduino51/Pump51
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EAD-Firmware51
+          path: out/**/*.bin
+          if-no-files-found: error
