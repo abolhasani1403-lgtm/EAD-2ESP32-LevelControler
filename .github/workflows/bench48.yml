@@ -1,0 +1,39 @@
+name: EAD Bench 48
+on:
+  workflow_dispatch:
+  push:
+    paths: ['bench48/**','Arduino48/**','.github/workflows/bench48.yml']
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: node bench48/test.cjs
+      - run: gradle -p bench48 assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EAD-Bench48-debug
+          path: bench48/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - run: |
+          url=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index --additional-urls "$url"
+          arduino-cli core install esp32:esp32@2.0.17 --additional-urls "$url"
+          arduino-cli compile -b esp32:esp32:esp32:PartitionScheme=huge_app Arduino48/Tank48
+          arduino-cli compile -b esp32:esp32:esp32c3 Arduino48/Pump48
