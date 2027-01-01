@@ -1,0 +1,10 @@
+<script>
+(()=>{
+const buttons=document.querySelectorAll('#rows54 button'),input=document.querySelectorAll('#rows54 input')[4];
+let tx=0;window.Tank48={apply54(id,i,v){if(i===4&&v===25)tx=id}};
+const data=new Uint8Array([94,0,0,0,8,0,1,0,30,0,1,0,0,0,0,0,1,0,0,94]);
+function check(x){if(!x)throw Error('HIL assertion')}
+check(buttons.length===6&&buttons[4].disabled);state54(data);input.value=25;buttons[4].click();check(tx&&buttons[4].disabled);
+data[16]++;data[8]=25;state54(data);check(buttons[4].disabled);new DataView(data.buffer).setUint32(12,tx,true);data[16]++;state54(data);check(!buttons[4].disabled&&document.getElementById('result54').textContent.startsWith('تأیید'));
+data[16]++;data[18]=1;state54(data);check(buttons[4].disabled&&!buttons[0].disabled);reset54();check(buttons[0].disabled);document.title='HIL_PASS';
+})();</script>
